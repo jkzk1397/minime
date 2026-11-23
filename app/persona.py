@@ -184,13 +184,20 @@ def split_report(text: str) -> list[str]:
         if len(para) <= 420:
             out.append(para)
             continue
-        # 문장 부호가 없어도 길이를 제한하고 모든 글자를 보존한다.
-        pieces = [para[i:i + 360] for i in range(0, len(para), 360)]
-        # 8자 미만 꼬리가 마지막 필터에서 사라지지 않게 앞 조각에 붙인다.
-        if len(pieces) > 1 and len(pieces[-1]) < 8:
-            tail = pieces.pop()
-            pieces[-1] += tail
-        out.extend(pieces)
+        buf = ""
+        for s in ko.sentences(para):
+            # 360자를 넘는 문장만 360자씩 자른다. 8자 미만 꼬리는 앞 조각에 붙여 필터에서 사라지지 않게 한다.
+            parts = [s[i:i + 360] for i in range(0, len(s), 360)]
+            if len(parts) > 1 and len(parts[-1]) < 8:
+                tail = parts.pop()
+                parts[-1] += tail
+            for part in parts:
+                if len(buf) + len(part) > 360 and buf:
+                    out.append(buf.strip())
+                    buf = ""
+                buf += " " + part
+        if buf.strip():
+            out.append(buf.strip())
     return [p for p in out if len(p) >= 8][:40]
 
 

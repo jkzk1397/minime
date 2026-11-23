@@ -1,5 +1,5 @@
-/* MINIME 첫 화면 안내 — 온보딩 카드 5장 + 개인정보 수집·이용 동의.
-   - 카드 문구는 4조 멀티모달 보고서(온보딩 카드 5장)를 그대로 쓰고, 그림은 같은 캐릭터 규칙을 SVG로 다시 그렸다
+/* MINIME 시작 안내 — 상황(참석 / 불참)에 따라 달라지는 안내 카드 + 개인정보 수집·이용 동의.
+   - 그림은 4조 멀티모달 보고서의 캐릭터 규칙을 SVG로 다시 그렸다
      (사용자 = 진한 파랑, 팀원 = 연보라·하늘색, 미니미 = 같은 파랑이지만 반투명 + 점선 테두리로 'AI'임을 구분)
    - 동의 화면은 10주차 근거 설계 보고서 5-2 시안: 제15조 제2항 고지사항 4가지 + 제22조 제1항 항목별 동의
    app.js보다 먼저 로드되고, app.js가 window.MMGuide(ctx)를 한 번 부른다. 사용자 입력은 textContent로만 넣는다. */
@@ -152,58 +152,107 @@ window.MMGuide = function (ctx) {
     return root;
   }
 
-  // ================================================================ 온보딩 카드 (멀티모달 보고서 4장)
-  const CARDS = [
-    { k: 'PROBLEM', title: ['팀 회의 날,', '둘이 못 온다면?'],
-      body: ['수업, 아르바이트, 다른 팀플 일정까지. 네 명이 같은 시간에 모이는 건 생각보다 어려워요.',
-        '결국 회의는 다음으로 미뤄지거나, 남은 사람끼리 결정하게 돼요.',
-        '그러면 빠진 사람의 의견은 논의에서 사라지고, 나중에 같은 설명을 또 반복해야 해요.'],
-      chips: [['clock', '회의 연기'], ['x', '의견 누락'], ['reset', '같은 설명 반복']] },
-    { k: 'PREPARE', title: ['내 자료로', '내 미니미 준비'],
-      body: ['회의 전에 내가 쓴 보고서나 제안서를 올려요.',
-        'AI가 자료를 읽고, 안건마다 비어 있는 부분만 골라서 짧게 물어봐요.',
-        '3분 인터뷰에 답하고 “맞아요”를 누르면, 내 입장을 담은 입장 카드가 완성돼요. 내가 확인한 내용만 미니미가 쓸 수 있어요.'],
-      extra: '보고서가 없으면 1분 빠른 입장 체크로도 준비할 수 있어요.',
-      chips: [['upload', '보고서 업로드'], ['msg', '3분 인터뷰'], ['check', '입장 카드 확인']], arrows: true },
-    { k: 'ATTEND', title: ['회의엔', '미니미가 대신 가요'],
-      body: ['내가 자리를 비워도, 내 미니미가 회의에 참석해서 팀원들과 함께 논의해요.',
-        '안건이 나오면 입장 카드와 보고서를 찾아보고, 필요한 순간에만 의견을 말해요.',
-        '모든 발언에는 근거가 표시돼서, 팀원들이 “이건 보고서 몇 쪽 내용이구나” 하고 바로 확인할 수 있어요.'],
-      chips: [['msg', '필요할 때만 발언'], ['doc', '모든 말에 근거 표시'], ['mini', 'AI 발언은 따로 구분']] },
-    { k: 'SILENCE', title: ['모르는 건', '지어내지 않아요'],
-      body: ['내 자료에 없는 질문을 받으면, 미니미는 그럴듯하게 꾸며 말하지 않아요.',
-        '대신 “이 부분은 본인에게 확인이 필요해요”라고 말하고, 질문을 메모로 남겨둬요.',
-        '돌아온 내가 답하면, 그 답은 다음 회의부터 미니미가 쓸 수 있는 내 입장으로 저장돼요.'],
-      chips: [['help', '근거 없음 → 침묵'], ['edit', '질문은 메모로 저장'], ['spark', '내 답으로 미니미 성장']] },
-    { k: 'CONFIRM', title: ['최종 결정은', '내가'],
-      body: ['회의가 끝나면 미니미가 내가 빠진 사이의 내용을 정리해서 알려줘요.',
-        '확정된 내용, 나에게 영향을 주는 보류된 결정, 남겨둔 질문을 한눈에 볼 수 있어요.',
-        '보류된 결정은 내가 직접 승인하거나 이의를 남길 수 있어요. 의견은 미니미가 전하고, 결정은 사람이 해요.'],
-      chips: [['check', '확정'], ['clock', '보류 → 내가 승인·이의'], ['help', '남긴 질문에 답하기']] },
-  ];
+  // ================================================================ 시작 안내 (13주차: 상황에 맞춰 달라지는 안내)
+  // 처음에 '참석해요 / 못 가요'를 고르면 그 상황에 필요한 안내 3장만 보여 준다. 카드마다 도움말(예시 · 판단 기준 · 다음 행동)을 펼쳐 볼 수 있다.
+  // 문구는 생성형 AI 초안을 팀이 검토해 고쳤다 (docs/09-13주차-맞춤-안내.md).
+  const MODES = {
+    attend: {
+      label: '회의에 참석해요', short: '참석', icon: 'users',
+      desc: '미니미가 한 말을 확인하고 결정을 남기는 방법',
+      cta: '회의방 들어가기',
+      cards: [
+        { scene: 2, title: ['미니미 말은', '출처부터 확인해요'],
+          body: ['불참한 팀원 자리에는 그 사람의 미니미가 앉아요. 미니미가 한 말에는 AI 표시가 붙어서 사람 말과 구분돼요.',
+            '발언 아래 출처를 누르면 그 팀원이 직접 쓴 문장과 쪽 번호가 바로 보여요.'],
+          chips: [['mini', 'AI 발언은 따로 표시'], ['doc', '출처 누르면 원문']],
+          help: [['예시', '“1차 출시는 3개 기능으로 가야 해요” 아래에 “보고서 p.2”가 붙어요.'],
+            ['판단 기준', '출처 문장과 발언 내용이 다르면 그 발언의 검증 버튼을 눌러요.'],
+            ['다음 행동', '회의방에 들어가면 미니미 발언 하나를 골라 출처를 눌러 보세요.']] },
+        { scene: 3, title: ['물어봐도 되지만', '모르면 모른다고 해요'],
+          body: ['“민수 미니미, 이건 어떻게 생각해?”처럼 이름을 불러 물어볼 수 있어요.',
+            '자료에 없는 내용이면 미니미는 답을 지어내지 않고 본인 확인이 필요하다고 말해요. 그 질문은 불참한 팀원에게 남아요.'],
+          chips: [['msg', '이름 불러 질문'], ['help', '근거 없으면 답 보류']],
+          help: [['예시', '“중간발표를 금요일로 바꿔도 돼?” → “이 부분은 민수 님께 확인이 필요해요.”'],
+            ['판단 기준', '확인 필요가 나온 안건은 그 자리에서 확정하지 않는 편이 안전해요.'],
+            ['다음 행동', '급한 질문이면 불참한 팀원에게 따로 연락하세요.']] },
+        { scene: 4, title: ['불참자와 관련된 결정은', '보류로 남아요'],
+          body: ['“3개 기능으로 가자”처럼 결정하는 말을 하면 결정 기록이 생겨요.',
+            '불참한 팀원과 관련된 결정은 보류로 기록되고, 그 팀원이 돌아와 승인해야 확정돼요.'],
+          chips: [['clock', '불참자 관련 → 보류'], ['check', '본인 승인 후 확정']],
+          help: [['예시', '“1차 출시는 3개 기능으로 가자.” → 결정 보류 (민수 확인 전)'],
+            ['판단 기준', '참석한 사람끼리만 관련된 결정은 바로 확정돼요.'],
+            ['다음 행동', '회의가 끝나면 회의록에서 보류된 결정을 확인하세요.']] },
+      ],
+    },
+    away: {
+      label: '이번 회의는 못 가요', short: '불참', icon: 'mini',
+      desc: '내 미니미를 준비해서 대신 보내는 방법',
+      cta: '내 미니미 준비하기',
+      cards: [
+        { scene: 1, title: ['회의 전에', '내 입장을 남겨요'],
+          body: ['보고서나 제안서가 있으면 올려요. AI가 읽고 입장 카드 초안을 만들어요.',
+            '자료가 없으면 빠른 입장 체크에서 안건별로 내 선택만 골라도 돼요. 1분이면 끝나요.',
+            '내가 “맞아요”를 누른 카드만 미니미가 쓸 수 있어요.'],
+          chips: [['upload', '자료 올리기'], ['bolt', '빠른 입장 체크'], ['check', '내가 확인한 것만']],
+          help: [['판단 기준', '직접 쓴 자료가 있으면 자료 올리기, 없으면 빠른 입장 체크를 고르세요.'],
+            ['예시', '예산안 → “B안. 20만 원 이하일 때만 찬성”'],
+            ['다음 행동', '회의방에 들어가 내 미니미 준비를 여세요.']] },
+        { scene: 2, title: ['자리 비움을 켜면', '미니미가 대신 가요'],
+          body: ['준비가 끝나면 자리 비움을 켜요. 그때부터 미니미가 내 자리에서 회의에 참여해요.',
+            '미니미는 내가 확인한 입장과 자료에 있는 내용만 말해요. 마감일이나 역할 분담처럼 약속이 필요한 일은 대신 정하지 않아요.'],
+          chips: [['mini', '확인된 입장만 발언'], ['shield', '약속은 대신 안 해요']],
+          help: [['예시', '자료에 없는 질문을 받으면 “본인에게 확인이 필요해요”라고 하고 질문을 남겨 둬요.'],
+            ['판단 기준', '양보할 수 없는 조건이 있으면 입장 카드의 양보 불가 칸에 적어 두세요.'],
+            ['다음 행동', '꼭 전할 말이 있으면 전달 메모로 남기세요. 미니미가 고치지 않고 그대로 전해요.']] },
+        { scene: 4, title: ['돌아와서', '내가 확인하고 결정해요'],
+          body: ['회의방에 돌아오면 “내가 빠진 사이”가 열려요. 미니미가 한 말, 남은 질문, 보류된 결정이 모여 있어요.',
+            '미니미 발언은 맞아요 또는 달라요로 확인하고, 보류된 결정은 승인하거나 이의를 남겨요.'],
+          chips: [['eye', '미니미가 한 말 확인'], ['check', '보류 결정 승인 · 이의']],
+          help: [['판단 기준', '내 생각과 다른 발언은 달라요를 누르고 한 줄로 바로잡으세요. 회의방에도 알려져요.'],
+            ['예시', '“금요일로 바꿔도 돼?”라는 질문이 남아 있으면 “목요일까지만 가능”처럼 답해요.'],
+            ['다음 행동', '남은 질문에 답하면 다음 회의부터 미니미가 그 답을 근거로 써요.']] },
+      ],
+    },
+  };
+  const MODE_KEY = 'minime.guideMode';
+  const getMode = () => { const m = store.get(MODE_KEY); return MODES[m] ? m : null; };
+  function setMode(m) {
+    if (!MODES[m]) return;
+    store.set(MODE_KEY, m);
+    document.dispatchEvent(new CustomEvent('minime:guide-mode', { detail: m }));
+  }
 
   let OB = null;
-  function openOnboarding({ start = 0, onFinish = null } = {}) {
+  /** mode가 없으면 상황 선택부터, 있으면 그 상황의 안내 카드부터 연다. */
+  function openOnboarding({ mode = null, pick = false, onFinish = null } = {}) {
     let el = $('#onboarding');
-    if (!el) { el = h('div', { id: 'onboarding', class: 'ob', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'MINIME 이용 안내' }); document.body.append(el); }
-    OB = { i: start, onFinish, el, prevFocus: document.activeElement };
+    if (!el) { el = h('div', { id: 'onboarding', class: 'ob', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'MINIME 시작 안내' }); document.body.append(el); }
+    const m = pick ? null : (MODES[mode] ? mode : getMode());
+    OB = { mode: m, i: 0, help: false, onFinish, el, prevFocus: document.activeElement };
     el.hidden = false;
     document.body.classList.add('ob-open');
     renderOb();
     el.onkeydown = e => {
-      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+      if (e.key === 'ArrowRight' && OB.mode) { e.preventDefault(); go(1); }
+      else if (e.key === 'ArrowLeft' && OB.mode) { e.preventDefault(); go(-1); }
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
     };
     let sx = null;
     el.ontouchstart = e => { sx = e.touches[0].clientX; };
-    el.ontouchend = e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1); sx = null; };
+    el.ontouchend = e => { if (sx == null || !OB || !OB.mode) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1); sx = null; };
+  }
+  function choose(m) {
+    if (!OB) return;
+    setMode(m);
+    OB.mode = m; OB.i = 0; OB.help = false;
+    renderOb();
   }
   function go(d) {
-    if (!OB) return;
+    if (!OB || !OB.mode) return;
     const n = OB.i + d;
-    if (n >= CARDS.length) { finish(true); return; }
-    OB.i = Math.max(0, n);
+    if (n >= MODES[OB.mode].cards.length) { finish(true); return; }
+    if (n < 0) { OB.mode = null; OB.help = false; renderOb(); return; }      // 첫 카드에서 이전 → 상황 선택으로
+    OB.i = n; OB.help = false;
     renderOb();
   }
   function finish(done) {
@@ -213,34 +262,63 @@ window.MMGuide = function (ctx) {
     document.body.classList.remove('ob-open');
     const cb = OB.onFinish;
     const prev = OB.prevFocus;
+    const mode = OB.mode;
     OB = null;
     if (prev && prev.focus) try { prev.focus(); } catch { /* */ }
-    if (cb) cb(done);
+    if (cb) cb(done, mode);
   }
-  function renderOb() {
-    const c = CARDS[OB.i];
-    const last = OB.i === CARDS.length - 1;
-    const chips = c.chips.map(([ic, t], i) => [i && c.arrows ? h('span', { class: 'ob-arrow', 'aria-hidden': 'true' }, icon('chev', 'xs')) : null,
-      h('span', { class: 'ob-chip' }, icon(ic, 'xs'), t)]);
+  function renderPick() {
+    const opt = k => {
+      const m = MODES[k];
+      return h('button', { class: `ob-opt ${k}`, type: 'button', 'data-mode': k, on: { click: () => choose(k) } },
+        h('span', { class: 'ob-opt-ic', 'aria-hidden': 'true' }, icon(m.icon)),
+        h('span', { class: 'ob-opt-txt' }, h('b', { text: m.label }), h('span', { text: m.desc })),
+        icon('chev', 'xs'));
+    };
     fill(OB.el,
-      h('div', { class: 'ob-card', 'data-step': String(OB.i + 1) },
+      h('div', { class: 'ob-card pick', 'data-step': 'pick' },
         h('button', { class: 'ob-skip text-btn', type: 'button', on: { click: () => finish(false) } }, '건너뛰기'),
         h('div', { class: 'ob-main' },
           h('div', { class: 'ob-text' },
-            h('div', { class: 'ob-kicker' }, h('span', { text: `MINIME 0${OB.i + 1}` }), h('b', { text: ` · ${c.k}` })),
+            h('div', { class: 'ob-kicker' }, h('span', { text: 'MINIME' }), h('b', { text: ' · 시작 안내' })),
+            h('h2', { class: 'ob-title', id: 'obTitle' }, '이번 회의,', h('br'), '어떻게 참여하나요?'),
+            h('span', { class: 'ob-rule', 'aria-hidden': 'true' }),
+            h('p', { text: 'MINIME는 회의에 못 오는 팀원 대신 그 사람의 미니미가 참석하는 회의방이에요. 상황을 고르면 필요한 안내만 보여 드려요.' }),
+            h('div', { class: 'ob-opts', role: 'group', 'aria-label': '내 상황 고르기' }, opt('attend'), opt('away'))),
+          h('div', { class: 'ob-art' }, scene(0)))));
+    OB.el.setAttribute('aria-labelledby', 'obTitle');
+    const first = OB.el.querySelector('.ob-opt');
+    if (first) first.focus();
+  }
+  function renderOb() {
+    if (!OB.mode) { renderPick(); return; }
+    const M = MODES[OB.mode];
+    const c = M.cards[OB.i];
+    const last = OB.i === M.cards.length - 1;
+    const chips = c.chips.map(([ic, t]) => h('span', { class: 'ob-chip' }, icon(ic, 'xs'), t));
+    const helpId = 'obHelp';
+    fill(OB.el,
+      h('div', { class: 'ob-card', 'data-step': String(OB.i + 1), 'data-mode': OB.mode },
+        h('button', { class: 'ob-skip text-btn', type: 'button', on: { click: () => finish(false) } }, '건너뛰기'),
+        h('div', { class: 'ob-main' },
+          h('div', { class: 'ob-text' },
+            h('div', { class: 'ob-kicker' }, h('span', { text: `${M.short} 안내` }), h('b', { text: ` · ${OB.i + 1} / ${M.cards.length}` })),
             h('h2', { class: 'ob-title', id: 'obTitle' }, c.title[0], h('br'), c.title[1]),
             h('span', { class: 'ob-rule', 'aria-hidden': 'true' }),
             c.body.map(t => h('p', { text: t })),
-            c.extra ? h('p', { class: 'ob-extra' }, icon('info', 'xs'), c.extra) : null),
-          h('div', { class: 'ob-art' }, scene(OB.i))),
+            h('button', { class: 'ob-help-btn text-btn', type: 'button', 'aria-expanded': String(OB.help), 'aria-controls': helpId,
+              on: { click: () => { OB.help = !OB.help; renderOb(); const b = OB.el.querySelector('.ob-help-btn'); if (b) b.focus(); } } },
+              icon('help', 'xs'), OB.help ? '도움말 닫기' : '도움말'),
+            OB.help ? h('dl', { class: 'ob-help', id: helpId }, c.help.map(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])) : null),
+          h('div', { class: 'ob-art' }, scene(c.scene))),
         h('div', { class: 'ob-chips' }, chips),
         h('div', { class: 'ob-foot' },
-          h('div', { class: 'ob-dots', role: 'tablist', 'aria-label': '안내 카드' }, CARDS.map((_, i) => h('button', {
+          h('div', { class: 'ob-dots', role: 'tablist', 'aria-label': '안내 카드' }, M.cards.map((_, i) => h('button', {
             type: 'button', role: 'tab', 'aria-selected': String(i === OB.i), 'aria-label': `${i + 1}번째 카드`,
-            on: { click: () => { OB.i = i; renderOb(); } } }))),
+            on: { click: () => { OB.i = i; OB.help = false; renderOb(); } } }))),
           h('span', { class: 'grow' }),
-          OB.i ? h('button', { class: 'btn ghost', type: 'button', on: { click: () => go(-1) } }, '이전') : null,
-          h('button', { class: 'btn primary ob-next', type: 'button', on: { click: () => go(1) } }, last ? '시작하기' : '다음', icon(last ? 'check' : 'chev', 'xs')))));
+          h('button', { class: 'btn ghost', type: 'button', on: { click: () => go(-1) } }, '이전'),
+          h('button', { class: 'btn primary ob-next', type: 'button', on: { click: () => go(1) } }, last ? M.cta : '다음', icon(last ? 'check' : 'chev', 'xs')))));
     OB.el.setAttribute('aria-labelledby', 'obTitle');
     const nx = OB.el.querySelector('.ob-next');
     if (nx) nx.focus();
@@ -319,5 +397,5 @@ window.MMGuide = function (ctx) {
     return r && r.result === 'ok' ? 'ok' : r;
   }
 
-  return { openOnboarding, openConsent, ensureConsent, scene, onboarded: () => !!store.get('minime.onboarded') };
+  return { openOnboarding, openConsent, ensureConsent, scene, MODES, getMode, setMode, onboarded: () => !!store.get('minime.onboarded') };
 };

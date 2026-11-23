@@ -860,3 +860,23 @@ body.ob-open{overflow:hidden}
 .more-fields summary::before{content:"";width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
 .more-fields[open] summary::before{transform:rotate(45deg)}
 .more-fields[open] summary{margin-bottom:12px}
+
+/* ---- 시작 안내: 상황 선택 · 도움말 (13주차) ---- */
+.ob-opts{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.ob-opt{display:flex;align-items:center;gap:14px;text-align:left;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.9);box-shadow:0 0 0 1.5px rgba(90,90,190,.16);transition:box-shadow .12s,transform .12s}
+.ob-opt:hover,.ob-opt:focus-visible{box-shadow:0 0 0 2px #6b78ff;transform:translateY(-1px)}
+:root[data-theme="dark"] .ob-opt{background:rgba(255,255,255,.06)}
+.ob-opt-ic{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:rgba(107,120,255,.14);color:#4b5bd6}
+.ob-opt-ic .ic{width:22px;height:22px}
+.ob-opt-txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ob-opt-txt b{font-size:16px;color:#151a3a}
+.ob-opt-txt span{font-size:13.5px;color:#565c82;line-height:1.5}
+:root[data-theme="dark"] .ob-opt-txt b{color:var(--ink)}
+:root[data-theme="dark"] .ob-opt-txt span{color:var(--ink-2)}
+.ob-opt>.ic{flex:none;color:#8f9bff}
+.ob-help-btn{align-self:flex-start;color:#4b5bd6;margin-top:2px}
+.ob-help{margin:0;padding:12px 14px;border-radius:16px;background:rgba(107,120,255,.1);display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13.5px;line-height:1.6}
+.ob-help dt{font-weight:700;color:#3443b8;white-space:nowrap}
+.ob-help dd{margin:0;color:#3a4064}
+:root[data-theme="dark"] .ob-help dt{color:#aab6ff}
+:root[data-theme="dark"] .ob-help dd{color:var(--ink-2)}

@@ -163,12 +163,15 @@
     const sess = tabStore.get('minime.session');
     if (sess && (!roomQ || roomQ === sess.room) && !qs.has('lobby')) join(sess.room, sess.uid, sess.observer);
     else showLobby(roomQ || (sess && sess.room) || '');      // 기본 방 없음: 방 코드를 직접 넣거나 새로 만든다
-    if (qs.has('guide') || (!guide().onboarded() && !qs.has('observer'))) openGuide();   // 처음 온 사람에게 이용 안내 카드 5장
+    if (qs.has('guide') || (!guide().onboarded() && !qs.has('observer'))) openGuide();   // 처음 온 사람에게 시작 안내 (상황 선택 → 안내 3장)
   }
-  function openGuide(start = 0) {
-    guide().openOnboarding({ start, onFinish: done => {
-      if (done && S.me && !S.observer && !$('#app').hidden) panels().openPrep(S.me, { tab: 1 });   // 마지막 카드 → 내 미니미 준비
-      else if (done && !$('#lobby').hidden) { const r = $('#roomInput'); if (r && !r.value) r.focus(); }
+  // 시작 안내: 상황(참석 / 불참)을 고르면 그 상황의 안내만 보여 준다. 마지막 버튼은 상황별 다음 행동으로 이어진다.
+  function openGuide(opts = {}) {
+    guide().openOnboarding({ ...opts, onFinish: (done, mode) => {
+      if (!done) return;
+      const inRoom = S.me && !S.observer && !$('#app').hidden;
+      if (inRoom && mode === 'away') panels().openPrep(S.me, { tab: 1 });      // 불참: 바로 내 미니미 준비
+      else if (!$('#lobby').hidden) { const r = $('#roomInput'); if (r) r.focus(); }
     } });
   }
 
@@ -465,7 +468,7 @@
           step(!!m.mini_on, '못 오는 날엔 자리 비움', '미니미가 대신 참석해요', null),
           step(false, '첫 메시지로 회의 시작', '안건 이야기를 꺼내 보세요', null))
           : h('p', { text: '첫 메시지를 보내면 회의가 시작돼요.' }),
-        h('button', { class: 'text-btn sm', type: 'button', on: { click: () => openGuide(0) } }, icon('help', 'xs'), '이용 안내')));
+        h('button', { class: 'text-btn sm', type: 'button', on: { click: () => openGuide() } }, icon('help', 'xs'), '이용 안내')));
       let prev0 = null;                                    // 안건 변경 같은 알림은 시작 안내 위에 그대로 보여 준다
       feed.prepend(...S.messages.map(x => { const el = renderMessage(x, prev0); prev0 = x; return el; }));
       return;
@@ -1171,7 +1174,7 @@
       } catch (err) { toast(err.message, 'bad'); }
     });
     $('#observeBtn').addEventListener('click', () => join($('#lobbyRoom').dataset.room, null, true));
-    $('#guideBtn').addEventListener('click', () => openGuide(0));
+    $('#guideBtn').addEventListener('click', () => openGuide());
     $('#adminBtn').addEventListener('click', () => openAdmin());
     $('#newRoomForm').addEventListener('submit', async e => {
       e.preventDefault();
@@ -1236,7 +1239,7 @@
       else if (act === 'digest') { if (send({ type: 'digest' })) setTimeout(() => { if (!S.digest) toast('아직 기록이 없어요. 자리 비움을 켰다가 돌아오면 생겨요.'); }, 700); }
       else if (act === 'agenda') { if (S.observer) toast('발표 화면에서는 안건을 바꿀 수 없어요.'); else panels().openAgenda(); }
       else if (act === 'leave') leave();
-      else if (act === 'guide') openGuide(0);
+      else if (act === 'guide') openGuide();
       else if (act === 'privacy') { if (S.observer || !S.me) toast('자리를 고른 뒤에 볼 수 있어요.'); else guide().openConsent(S.roomId, S.me, { current: (me() || {}).consent, change: true }).then(r => { if (r && r.member && S.prep) panels().refreshPrep(); }); }
     });
     $('#modal').addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(); });

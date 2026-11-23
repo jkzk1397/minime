@@ -24,6 +24,7 @@ def test_two_modes_have_three_cards_each_with_help():
 
 
 def test_modes_show_different_content():
+    assert "밑줄 친 문장을 누르면" in _mode_block("attend")  # 출처는 발언 아래 칩이 아니라 밑줄 친 문장이다
     assert "출처부터 확인해요" in _mode_block("attend") and "출처부터 확인해요" not in _mode_block("away")
     assert "내 입장을 남겨요" in _mode_block("away") and "내 입장을 남겨요" not in _mode_block("attend")
     assert _mode_block("attend").count("cta: '회의방 들어가기'") == 1

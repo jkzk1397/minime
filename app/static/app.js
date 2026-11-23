@@ -170,16 +170,21 @@
     guide().openOnboarding({ ...opts, onFinish: (done, mode) => {
       if (!done) return;
       const inRoom = S.me && !S.observer && !$('#app').hidden;
-      if (inRoom && mode === 'away') panels().openPrep(S.me, { tab: 1 });      // 불참: 바로 내 미니미 준비
-      else if (!$('#lobby').hidden) { const r = $('#roomInput'); if (r) r.focus(); }
+      if (inRoom) {
+        if (mode === 'away') panels().openPrep(S.me, { tab: 1 });               // 불참: 바로 내 미니미 준비
+        else toast('미니미가 말하면 밑줄 친 문장을 눌러 출처를 확인해 보세요.');
+      } else if (!$('#lobby').hidden) {
+        if (!$('#lobbyRoom').hidden) toast(mode === 'away' ? '내 이름을 누르면 내 미니미 준비가 열려요.' : '내 이름을 눌러 들어가요.');
+        else { toast(mode === 'away' ? '방 코드를 넣고 들어가면 내 미니미 준비가 열려요.' : '방 코드를 넣고 방 찾기를 눌러요.'); const r = $('#roomInput'); if (r) r.focus(); }
+      }
     } });
   }
 
   // ================================================================ 로비
   // 시작 안내에서 고른 상황(참석 / 불참)에 따라 첫 화면의 '다음 할 일'이 달라진다. 여기서 바로 상황을 바꿀 수도 있다.
   const LOBBY_STEPS = {
-    attend: ['방 코드를 넣고 내 이름을 눌러 들어가요.', '미니미가 말하면 발언 아래 출처를 눌러 원문을 확인해요.', '“~로 가자”라고 말하면 결정이 기록돼요. 불참자와 관련된 결정은 보류로 남아요.'],
-    away: ['방 코드를 넣고 내 이름을 눌러 들어가요.', '들어가면 내 미니미 준비가 바로 열려요. 자료를 올리거나 빠른 입장 체크를 해요.', '자리 비움을 켜고 나가요. 돌아오면 “내가 빠진 사이”에서 확인하고 결정해요.'],
+    attend: ['방 코드를 넣고 내 이름을 눌러 들어가요.', '미니미가 말하면 밑줄 친 문장을 눌러 근거를 확인해요.', '“~로 가자”라고 말하면 결정이 기록돼요. 불참자의 입장이 있는 안건은 보류로 남아요.'],
+    away: ['방 코드를 넣고 내 이름을 눌러 들어가요.', '들어가면 내 미니미 준비가 바로 열려요. 자료를 올리거나 빠른 입장 체크를 해요.', '자리 비움을 켜고 나가요. 돌아와서 자리 비움을 끄면 “내가 빠진 사이”가 열려요.'],
   };
   function renderLobbyNext() {
     const box = $('#lobbyNext');
@@ -187,7 +192,7 @@
     const G = guide();
     const mode = G.getMode();
     const seg = h('div', { class: 'mode-seg', role: 'group', 'aria-label': '내 상황' }, Object.entries(G.MODES).map(([k, m]) =>
-      h('button', { type: 'button', 'data-mode': k, 'aria-pressed': String(k === mode), on: { click: () => G.setMode(k) } }, icon(m.icon, 'xs'), m.label)));
+      h('button', { type: 'button', 'data-mode': k, 'aria-pressed': String(k === mode), on: { click: () => { G.setMode(k); const b = $(`#lobbyNext .mode-seg button[data-mode="${k}"]`); if (b) b.focus({ preventScroll: true }); } } }, icon(m.icon, 'xs'), m.label)));
     if (!mode) {
       fill(box, h('div', { class: 'lobby-next-head' }, h('b', { text: '내 상황을 고르면 할 일을 알려 드려요' })), seg,
         h('button', { class: 'text-btn', id: 'guideBtn', type: 'button', on: { click: () => openGuide({ pick: true }) } }, icon('help', 'xs'), '처음이라면 시작 안내 보기'));
@@ -198,13 +203,23 @@
       h('ol', { class: 'lobby-steps', 'data-mode': mode }, LOBBY_STEPS[mode].map((t, i) => h('li', {}, h('span', { class: 'n', 'aria-hidden': 'true', text: String(i + 1) }), h('span', { text: t })))),
       h('button', { class: 'text-btn', id: 'guideBtn', type: 'button', on: { click: () => openGuide({ mode }) } }, icon('help', 'xs'), '자세한 안내와 도움말 보기'));
   }
-  // 자리에 앉은 직후: 고른 상황에 맞는 다음 행동으로 이어 준다 (불참 → 내 미니미 준비, 참석 → 출처 확인 안내).
-  function afterSeat(uid, readiness) {
+  // 자리에 앉은 직후: 고른 상황에 맞는 다음 행동으로 이어 준다.
+  // 불참 → 준비가 덜 됐으면 내 미니미 준비를 열고, 이미 자리 비움 중이면 돌아온 사람으로 안내한다. 참석 → 출처 확인 안내.
+  function afterSeat(uid, m = {}) {
     const mode = guide().getMode();
-    if (mode === 'away' && !(readiness && readiness.total && readiness.covered >= readiness.total)) {
-      toast('먼저 내 미니미를 준비해요. 끝나면 자리 비움을 켜면 돼요.');
-      setTimeout(() => { if (S.me === uid && $('#modal').hidden) panels().openPrep(uid, { tab: 1 }); }, 700);
-    } else if (mode === 'attend') toast('미니미가 말하면 발언 아래 출처를 눌러 확인해 보세요.');
+    const r = m.readiness;
+    if (mode === 'away') {
+      if (m.mini_on) toast('자리 비움을 끄면 “내가 빠진 사이”가 열려요.');
+      else if (r && r.total && r.covered >= r.total) toast('준비가 끝나 있어요. 자리 비움을 켜면 미니미가 대신 참석해요.');
+      else {
+        toast('먼저 내 미니미를 준비해요. 끝나면 자리 비움을 켜면 돼요.');
+        setTimeout(() => { if (S.me === uid && $('#modal').hidden) panels().openPrep(uid, { tab: 1 }); }, 700);
+      }
+    } else if (mode === 'attend') toast('미니미가 말하면 밑줄 친 문장을 눌러 출처를 확인해 보세요.');
+    else if (m.isNew) {                                   // 상황을 안 고른 새 팀원은 예전처럼 준비부터 권한다
+      toast(`${m.name} 님, 환영해요. 먼저 내 미니미를 준비해 보세요.`);
+      setTimeout(() => panels().openPrep(uid, { tab: 1 }), 500);
+    }
   }
 
   function showLobby(roomId) {
@@ -246,10 +261,10 @@
   }
 
   function pickSeat(roomId, m) {
-    if (!m.online) return enter(roomId, m.user_id, () => afterSeat(m.user_id, m.readiness));
+    if (!m.online) return enter(roomId, m.user_id, () => afterSeat(m.user_id, m));
     confirmModal({
       eyebrow: '자리 선택', title: `${m.name} 님 자리는 이미 접속 중이에요`,
-      body: '같은 사람이 다른 기기로 들어오는 경우에만 계속하세요.', ok: '들어가기', onOk: () => enter(roomId, m.user_id, () => afterSeat(m.user_id, m.readiness)),
+      body: '같은 사람이 다른 기기로 들어오는 경우에만 계속하세요.', ok: '들어가기', onOk: () => enter(roomId, m.user_id, () => afterSeat(m.user_id, m)),
     });
   }
   // 자리에 앉기 전에 개인정보 수집·이용 동의를 받는다 (항목별 · 기본값 해제). 거부하면 관전으로만 볼 수 있다.
@@ -1201,10 +1216,7 @@
       try {
         const m = await api('POST', `/api/rooms/${encodeURIComponent(room)}/members`, { name: f.name.value, role: f.role.value });
         f.reset();
-        enter(room, m.user_id, () => {
-          toast(`${m.name} 님, 환영해요. 먼저 내 미니미를 준비해 보세요.`);
-          setTimeout(() => panels().openPrep(m.user_id, { tab: 1 }), 500);
-        });
+        enter(room, m.user_id, () => afterSeat(m.user_id, { name: m.name, isNew: true }));
       } catch (err) { toast(err.message, 'bad'); }
     });
     $('#observeBtn').addEventListener('click', () => join($('#lobbyRoom').dataset.room, null, true));

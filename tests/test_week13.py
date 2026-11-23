@@ -1,0 +1,44 @@
+"""13주차: 상황(참석 / 불참)에 따라 달라지는 시작 안내가 화면 코드에 연결돼 있는지 확인한다."""
+import re
+from pathlib import Path
+
+STATIC = Path(__file__).resolve().parent.parent / "app" / "static"
+GUIDE = (STATIC / "guide.js").read_text(encoding="utf-8")
+APP = (STATIC / "app.js").read_text(encoding="utf-8")
+HTML = (STATIC / "index.html").read_text(encoding="utf-8")
+
+
+def _mode_block(name: str) -> str:
+    start = GUIDE.index(f"    {name}: {{")
+    end = GUIDE.index("\n    },\n", start)
+    return GUIDE[start:end]
+
+
+def test_two_modes_have_three_cards_each_with_help():
+    for name in ("attend", "away"):
+        block = _mode_block(name)
+        assert block.count("title: [") == 3, name
+        assert block.count("help: [") == 3, name
+        for key in ("예시", "판단 기준", "다음 행동"):
+            assert block.count(f"['{key}'") == 3, (name, key)
+
+
+def test_modes_show_different_content():
+    assert "출처부터 확인해요" in _mode_block("attend") and "출처부터 확인해요" not in _mode_block("away")
+    assert "내 입장을 남겨요" in _mode_block("away") and "내 입장을 남겨요" not in _mode_block("attend")
+    assert _mode_block("attend").count("cta: '회의방 들어가기'") == 1
+    assert _mode_block("away").count("cta: '내 미니미 준비하기'") == 1
+
+
+def test_lobby_and_seat_follow_the_chosen_mode():
+    assert re.search(r"LOBBY_STEPS = \{\s*attend: \[.*?\],\s*away: \[.*?\],\s*\}", APP, re.S)
+    assert "function afterSeat(" in APP and "mode === 'away'" in APP
+    assert 'id="lobbyNext"' in HTML
+
+
+def test_demo_controls_live_only_in_the_demo_section():
+    head = HTML[HTML.index('<div class="head-actions">'):HTML.index('<div class="pop-wrap">')]
+    assert "demoBtn" not in head and "시연" not in head
+    tools = HTML[HTML.index('id="lobbyTools"'):HTML.index("</main>")]
+    for control in ("demoRoomBtn", "newRoomSeedLive", "observeBtn", "adminBtn"):
+        assert control in tools

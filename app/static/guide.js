@@ -357,12 +357,12 @@ window.MMGuide = function (ctx) {
     };
     fill(OB.el,
       h('div', { class: 'ob-card pick', 'data-step': 'pick' },
-        h('button', { class: 'ob-skip text-btn', type: 'button', on: { click: () => finish(false) } }, '건너뛰기'),
+        h('div', { class: 'ob-head' },
+          h('span', { class: 'ob-head-title', text: 'MINIME 시작 안내' }),
+          h('button', { class: 'ob-skip', type: 'button', on: { click: () => finish(false) } }, '건너뛰기')),
         h('div', { class: 'ob-main' },
           h('div', { class: 'ob-text' },
-            h('div', { class: 'ob-kicker' }, h('b', { text: 'MINIME 시작 안내' })),
-            h('h2', { class: 'ob-title', id: 'obTitle' }, '이번 회의,', h('br'), '어떻게 참여하나요?'),
-            h('span', { class: 'ob-rule', 'aria-hidden': 'true' }),
+            h('h2', { class: 'ob-title', id: 'obTitle', text: '이번 회의, 어떻게 참여하나요?' }),
             h('p', { text: 'MINIME는 회의에 못 오는 팀원 대신 그 사람의 미니미가 참석하는 회의방이에요. 상황을 고르면 필요한 안내만 보여 드려요.' }),
             h('div', { class: 'ob-opts', role: 'group', 'aria-label': '내 상황 고르기' }, opt('attend'), opt('away'))),
           h('div', { class: 'ob-art' }, PREVIEWS.pick()))));
@@ -374,32 +374,30 @@ window.MMGuide = function (ctx) {
     const M = MODES[OB.mode];
     const c = M.cards[OB.i];
     const last = OB.i === M.cards.length - 1;
-    const chips = c.chips.map(([ic, t]) => h('span', { class: 'ob-chip' }, icon(ic, 'xs'), t));
     const helpId = 'obHelp';
     fill(OB.el,
       h('div', { class: 'ob-card', 'data-step': String(OB.i + 1), 'data-mode': OB.mode },
-        h('button', { class: 'ob-skip text-btn', type: 'button', on: { click: () => finish(false) } }, '건너뛰기'),
+        h('div', { class: 'ob-head' },
+          h('div', { class: 'mode-seg ob-seg', role: 'group', 'aria-label': '내 상황' }, Object.entries(MODES).map(([k, m]) =>
+            h('button', { type: 'button', 'data-mode': k, 'aria-pressed': String(k === OB.mode), on: { click: () => { if (k !== OB.mode) choose(k); } } }, icon(m.icon, 'xs'), m.label))),
+          h('button', { class: 'ob-skip', type: 'button', on: { click: () => finish(false) } }, '건너뛰기')),
         h('div', { class: 'ob-main' },
           h('div', { class: 'ob-text' },
-            h('div', { class: 'mode-seg ob-seg', role: 'group', 'aria-label': '내 상황' }, Object.entries(MODES).map(([k, m]) =>
-              h('button', { type: 'button', 'data-mode': k, 'aria-pressed': String(k === OB.mode), on: { click: () => { if (k !== OB.mode) choose(k); } } }, icon(m.icon, 'xs'), m.label))),
-            h('div', { class: 'ob-kicker' }, h('span', { text: `${M.short} 안내 ` }), h('b', { text: `${OB.i + 1} / ${M.cards.length}` })),
-            h('h2', { class: 'ob-title', id: 'obTitle' }, c.title[0], h('br'), c.title[1]),
-            h('span', { class: 'ob-rule', 'aria-hidden': 'true' }),
+            h('div', { class: 'ob-step', text: `${M.short} 안내 ${OB.i + 1} / ${M.cards.length}` }),
+            h('h2', { class: 'ob-title', id: 'obTitle', text: c.title.join(' ') }),
             c.body.map(t => h('p', { text: t })),
             h('button', { class: 'ob-help-btn', type: 'button', 'aria-expanded': String(OB.help), 'aria-controls': helpId,
               on: { click: () => { OB.help = !OB.help; renderOb(); const b = OB.el.querySelector('.ob-help-btn'); if (b) b.focus({ preventScroll: true }); } } },
               icon('help', 'xs'), OB.help ? '도움말 닫기' : '도움말 보기'),
             OB.help ? h('dl', { class: 'ob-help', id: helpId }, c.help.map(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])) : null),
           h('div', { class: 'ob-art' }, PREVIEWS[OB.mode][OB.i]())),
-        h('div', { class: 'ob-chips' }, chips),
         h('div', { class: 'ob-foot' },
-          h('div', { class: 'ob-dots', role: 'tablist', 'aria-label': '안내 카드' }, M.cards.map((_, i) => h('button', {
-            type: 'button', role: 'tab', 'aria-selected': String(i === OB.i), 'aria-label': `${i + 1}번째 카드`,
+          h('div', { class: 'ob-dots', role: 'group', 'aria-label': '안내 카드' }, M.cards.map((_, i) => h('button', {
+            type: 'button', 'aria-selected': String(i === OB.i), 'aria-label': `${i + 1}번째 카드`,
             on: { click: () => { OB.i = i; OB.help = false; renderOb(); focusIn(`.ob-dots button:nth-child(${i + 1})`); } } }))),
           h('span', { class: 'grow' }),
           h('button', { class: 'btn ghost', type: 'button', on: { click: () => go(-1) } }, '이전'),
-          h('button', { class: 'btn primary ob-next', type: 'button', on: { click: () => go(1) } }, last ? M.cta : '다음', icon(last ? 'check' : 'chev', 'xs')))));
+          h('button', { class: 'btn primary ob-next', type: 'button', on: { click: () => go(1) } }, last ? M.cta : '다음'))));
     OB.el.setAttribute('aria-labelledby', 'obTitle');
     focusIn('.ob-next');
   }

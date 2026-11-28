@@ -422,7 +422,7 @@
     tick();
     if (m.status === 'live') timerT = setInterval(tick, 1000);
     const ended = m.status === 'ended';                            // 끝난 뒤에는 같은 자리에서 다음 회의를 연다
-    fill($('#endBtn'), icon(ended ? 'play' : 'flag'), ended ? '새 회의 시작' : '회의 종료 · 회의록');
+    fill($('#endBtn'), icon(ended ? 'play' : 'flag'), ended ? '새 회의 시작' : '회의 끝내고 회의록 보기');
     $('#endBtn').disabled = S.observer || !(m.status === 'live' || ended);
   }
   function renderIssues() {
@@ -452,7 +452,7 @@
         h('div', { class: 'grow' },
           h('div', { class: 'nm' }, m.name, m.user_id === S.me ? h('span', { class: 'me', text: '나' }) : null),
           h('div', { class: 'st', text: st })),
-        h('span', { class: `rd${r.ready ? ' full' : ''}`, title: '준비도: 쟁점 중 근거가 있는 비율', text: `${r.covered}/${r.total}` }));
+        h('span', { class: `rd${r.ready ? ' full' : ''}`, title: '미니미 준비: 쟁점 중 입장이 있는 수', text: `준비 ${r.covered}/${r.total}` }));
     }));
   }
   function renderAvatarStack() {
@@ -473,7 +473,7 @@
     bar.className = `me-bar c${m.color || 0}`;
     fill(bar, avatar(m, { online: true }),
       h('div', { class: 'info', title: `준비도: 쟁점 ${r.total}개 중 ${r.covered}개에 답할 수 있어요` }, h('div', { class: 'nm', text: m.name }),
-        h('div', { class: `sub${r.ready ? ' ready' : ''}` }, h('span', { class: 'meter' }, h('i', { style: `width:${pct}%` })), `${r.covered}/${r.total}`)),
+        h('div', { class: `sub${r.ready ? ' ready' : ''}` }, h('span', { class: 'meter' }, h('i', { style: `width:${pct}%` })), `준비 ${r.covered}/${r.total}`)),
       h('button', { class: 'icon-btn sm prep-btn', type: 'button', title: '내 미니미 준비', 'aria-label': '내 미니미 준비', on: { click: () => panels().openPrep(S.me) } }, icon('mini')),
       h('button', { class: 'away-toggle', type: 'button', role: 'switch', 'aria-checked': String(!!m.mini_on), title: '자리를 비우면 미니미가 대신 참석해요', on: { click: () => toggleAway() } },
         '자리 비움', h('span', { class: 'switch' })));
@@ -979,6 +979,7 @@
     const vm = (st.verifier && st.verifier.method) || '';
     const weak = vm === 'lexical' && !st.slow.startsWith('rule') && !st.force_rule;   // 모델이 쓰는데 검증은 핵심어뿐
     pill.className = `engine ${cls}${weak ? ' weak' : ''}`;
+    pill.hidden = cls === 'rule' && !weak;                // 규칙 모드는 사용자가 알 필요가 없어 숨긴다
     $('#engineText').textContent = weak ? `${text} · 근거 검증 약함` : text;
     pill.title = `판단 ${engineLabel(st.fast)} · 작성 ${engineLabel(st.slow)} · 임베딩 ${st.embed} · 근거 검증 ${VERIFIER_KO[vm] || vm || '-'}`
       + (weak ? '\nNLI 검증 모델이 없어 핵심어 검사로 대신하고 있어요. 시연 전에 requirements-ml.txt를 설치해 주세요.' : '');

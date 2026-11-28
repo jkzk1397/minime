@@ -302,7 +302,7 @@ window.MMPanels = function (ctx) {
   }
 
   // ================================================================ 내 미니미 준비
-  const PREP_TABS = ['프로필', '입장 만들기', '입장 인터뷰', '입장 카드', '준비도·대리 참석'];
+  const PREP_TABS = ['프로필', '입장 만들기', '입장 인터뷰', '입장 카드', '마무리'];
   const LIGHT_ORIGINS = ['quick', 'memo', 'chat', 'import'];
 
   async function openPrep(uid, { tab = null, preview = null } = {}) {
@@ -591,11 +591,11 @@ window.MMPanels = function (ctx) {
 
   // ================================================================ 입장 만들기: 문서 없이도 (app/sources.py)
   const METHODS = [
-    { k: 'quick', icon: 'bolt', t: '빠른 입장 체크', d: '1분 · 쟁점마다 고르기' },
-    { k: 'docs', icon: 'doc', t: '자료 올리기', d: '보고서·발표자료·한글' },
+    { k: 'quick', icon: 'bolt', t: '빠른 입장 체크', d: '쟁점마다 고르기만 해요' },
+    { k: 'docs', icon: 'doc', t: '자료 올리기', d: '보고서나 발표 자료' },
     { k: 'chat', icon: 'chat', t: '단톡방에서 찾기', d: '내가 한 말만 골라요' },
     { k: 'memo', icon: 'note', t: '전달 메모', d: '그대로 전해 줄 말' },
-    { k: 'file', icon: 'box', t: '지난 미니미', d: '파일로 불러오기·내보내기' },
+    { k: 'file', icon: 'box', t: '지난 미니미', d: '파일로 불러오고 내보내기' },
   ];
 
   function methodCount(k, d) {

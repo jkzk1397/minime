@@ -221,6 +221,60 @@ window.MMGuide = function (ctx) {
     document.dispatchEvent(new CustomEvent('minime:guide-mode', { detail: m }));
   }
 
+  // ================================================================ 화면 미리보기 (안내 카드 오른쪽)
+  // 도형 캐릭터 그림 대신 실제 회의방 화면을 줄여서 보여 준다. 어디를 보고 무엇을 누르는지가 바로 보이게.
+  const MASCOT = '/static/brand/icon-512.png';
+  const pv = {
+    wrap: (label, ...kids) => h('div', { class: 'pv', 'aria-hidden': 'true' }, h('div', { class: 'pv-bar' }, h('span', { class: 'pv-dot' }), label), h('div', { class: 'pv-body' }, kids)),
+    me: text => h('div', { class: 'pv-row me' }, h('div', { class: 'pv-bubble', text })),
+    mini: (kids, { tag = '', dim = false } = {}) => h('div', { class: 'pv-row' },
+      h('img', { class: 'pv-av', src: MASCOT, alt: '' }),
+      h('div', { class: 'pv-col' },
+        h('div', { class: 'pv-who' }, '민수 미니미', h('span', { class: 'pv-tag', text: 'AI' }), tag ? h('span', { class: 'pv-tag soft', text: tag }) : null),
+        h('div', { class: `pv-bubble mini${dim ? ' dim' : ''}` }, kids))),
+    note: (ic, text, cls = '') => h('div', { class: `pv-note ${cls}` }, icon(ic, 'xs'), text),
+    seat: (name, sub, { mini = false, on = false } = {}) => h('div', { class: `pv-seat${mini ? ' mini' : ''}` },
+      mini ? h('img', { class: 'pv-av', src: MASCOT, alt: '' }) : h('span', { class: 'pv-av txt', text: name[0] }),
+      h('div', { class: 'pv-col' }, h('b', { text: name }), h('span', { text: sub })),
+      on ? h('span', { class: 'pv-live' }) : null),
+    btns: (...labels) => h('span', { class: 'pv-btns' }, labels.map((t, i) => h('span', { class: `pv-btn${i === 0 ? ' on' : ''}`, text: t }))),
+  };
+  const PREVIEWS = {
+    pick: () => pv.wrap('오늘 회의방',
+      pv.seat('지연', '참석 중', { on: true }), pv.seat('도윤', '참석 중', { on: true }),
+      pv.seat('민수', '미니미가 대신 참석', { mini: true })),
+    attend: [
+      () => pv.wrap('회의방',
+        pv.me('민수 미니미, 1차 출시는 어떻게 하자는 의견이야?'),
+        pv.mini([h('span', { class: 'pv-src', text: '1차 출시는 3개 기능으로 진행해야 한다고 생각해요.' })]),
+        h('div', { class: 'pv-pop' }, h('b', { text: '입장 카드' }), h('span', { text: '민수가 확인한 입장이에요. 1차 출시는 3개 기능으로 진행…' })),
+        pv.note('doc', '밑줄 친 문장을 누르면 근거가 열려요', 'hint')),
+      () => pv.wrap('회의방',
+        pv.me('민수 미니미, 중간발표를 금요일로 바꿔도 괜찮아?'),
+        pv.mini(['이 부분은 민수 님께 확인이 필요해요.'], { tag: '확인 필요', dim: true }),
+        pv.note('help', '질문은 민수에게 남겨 뒀어요')),
+      () => pv.wrap('회의방',
+        pv.me('그럼 1차 출시는 3개 기능으로 가자.'),
+        h('div', { class: 'pv-dec hold' }, icon('clock', 'xs'), h('b', { text: '결정 보류' }), '민수 확인 전'),
+        h('div', { class: 'pv-arrow' }, '민수가 돌아와 승인하면'),
+        h('div', { class: 'pv-dec ok' }, icon('check', 'xs'), h('b', { text: '결정 확정' }), '민수 승인')),
+    ],
+    away: [
+      () => pv.wrap('내 미니미 준비',
+        h('div', { class: 'pv-q' }, h('b', { text: '1차 출시 기능 범위' }), pv.btns('3개 기능', '5개 기능', '아직 모름')),
+        h('div', { class: 'pv-q' }, h('b', { text: '예산안' }), pv.btns('B안', 'A안', '아직 모름')),
+        pv.note('check', '내가 확인한 입장만 미니미가 써요', 'ok')),
+      () => pv.wrap('오늘 회의방',
+        pv.seat('지연', '참석 중', { on: true }), pv.seat('도윤', '참석 중', { on: true }),
+        pv.seat('나', '미니미가 대신 참석', { mini: true }),
+        h('div', { class: 'pv-toggle' }, '자리 비움', h('span', { class: 'pv-sw' }))),
+      () => pv.wrap('내가 빠진 사이',
+        h('div', { class: 'pv-line' }, h('span', { text: '미니미가 한 말 1개' }), pv.btns('맞아요', '달라요')),
+        h('div', { class: 'pv-line' }, h('span', { text: '보류된 결정 1개' }), pv.btns('승인', '이의')),
+        h('div', { class: 'pv-line' }, h('span', { text: '남은 질문 1개' }), pv.btns('답하기'))),
+    ],
+  };
+
   let OB = null;
   /** mode가 없으면 상황 선택부터, 있으면 그 상황의 안내 카드부터 연다. */
   function openOnboarding({ mode = null, pick = false, onFinish = null } = {}) {
@@ -311,7 +365,7 @@ window.MMGuide = function (ctx) {
             h('span', { class: 'ob-rule', 'aria-hidden': 'true' }),
             h('p', { text: 'MINIME는 회의에 못 오는 팀원 대신 그 사람의 미니미가 참석하는 회의방이에요. 상황을 고르면 필요한 안내만 보여 드려요.' }),
             h('div', { class: 'ob-opts', role: 'group', 'aria-label': '내 상황 고르기' }, opt('attend'), opt('away'))),
-          h('div', { class: 'ob-art' }, scene(0)))));
+          h('div', { class: 'ob-art' }, PREVIEWS.pick()))));
     OB.el.setAttribute('aria-labelledby', 'obTitle');
     focusIn('.ob-opt');
   }
@@ -337,7 +391,7 @@ window.MMGuide = function (ctx) {
               on: { click: () => { OB.help = !OB.help; renderOb(); const b = OB.el.querySelector('.ob-help-btn'); if (b) b.focus({ preventScroll: true }); } } },
               icon('help', 'xs'), OB.help ? '도움말 닫기' : '도움말 보기'),
             OB.help ? h('dl', { class: 'ob-help', id: helpId }, c.help.map(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])) : null),
-          h('div', { class: 'ob-art' }, scene(c.scene))),
+          h('div', { class: 'ob-art' }, PREVIEWS[OB.mode][OB.i]())),
         h('div', { class: 'ob-chips' }, chips),
         h('div', { class: 'ob-foot' },
           h('div', { class: 'ob-dots', role: 'tablist', 'aria-label': '안내 카드' }, M.cards.map((_, i) => h('button', {

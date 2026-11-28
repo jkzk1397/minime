@@ -152,15 +152,10 @@
         <div class="pop-wrap">
           <button class="icon-btn" id="meBtn" aria-haspopup="true" aria-label="더 보기"><svg class="ic"><use href="#i-more"/></svg></button>
           <div class="menu" id="meMenu" hidden>
-            <div class="menu-label">미니미 개입 방식</div>
-            <button class="menu-radio" data-mode="intervene" role="menuitemradio" aria-checked="true"><b>개입형</b><span>필요할 때만, 가장 관련 있는 미니미 1명</span></button>
-            <button class="menu-radio" data-mode="interactive" role="menuitemradio" aria-checked="false"><b>상호작용형</b><span>관련 있는 미니미가 최대 2명까지</span></button>
-            <button class="menu-radio" data-mode="call" role="menuitemradio" aria-checked="false"><b>호출형</b><span>@이름으로 부를 때만</span></button>
-            <hr>
             <button data-act="prep"><svg class="ic"><use href="#i-mini"/></svg>내 미니미 준비</button>
             <button data-act="digest"><svg class="ic"><use href="#i-clock"/></svg>내가 빠진 사이</button>
             <button data-act="privacy"><svg class="ic"><use href="#i-shield"/></svg>개인정보 동의 내용</button>
-            <button data-act="guide"><svg class="ic"><use href="#i-help"/></svg>이용 안내</button>
+            <button data-act="guide"><svg class="ic"><use href="#i-help"/></svg>시작 안내 다시 보기</button>
             <button data-act="agenda"><svg class="ic"><use href="#i-edit"/></svg>안건 편집</button>
             <button id="themeBtn"><svg class="ic"><use href="#i-moon"/></svg>다크 모드</button>
             <div id="demoGroup" hidden>
@@ -168,8 +163,14 @@
               <div class="menu-label">시연용</div>
               <button id="demoBtn"><svg class="ic"><use href="#i-play"/></svg>시연 가이드 열기</button>
             </div>
+            <details class="menu-fold">
+              <summary><svg class="ic"><use href="#i-mini"/></svg>미니미가 말하는 방식</summary>
+            <button class="menu-radio" data-mode="intervene" role="menuitemradio" aria-checked="true"><b>필요할 때만</b><span>가장 관련 있는 미니미 1명이 말해요</span></button>
+            <button class="menu-radio" data-mode="interactive" role="menuitemradio" aria-checked="false"><b>자주</b><span>관련 있는 미니미가 2명까지 말해요</span></button>
+            <button class="menu-radio" data-mode="call" role="menuitemradio" aria-checked="false"><b>부를 때만</b><span>@이름으로 부르면 말해요</span></button>
+            </details>
             <hr>
-            <button id="endBtn"><svg class="ic"><use href="#i-flag"/></svg>회의 종료 · 회의록</button>
+            <button id="endBtn"><svg class="ic"><use href="#i-flag"/></svg>회의 끝내고 회의록 보기</button>
             <button data-act="leave"><svg class="ic"><use href="#i-logout"/></svg>자리 바꾸기</button>
           </div>
         </div>

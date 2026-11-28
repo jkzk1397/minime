@@ -315,15 +315,15 @@ window.MMGuide = function (ctx) {
   function focusIn(sel) {
     const t = OB && (OB.el.querySelector(sel) || OB.el.querySelector('.ob-next') || OB.el.querySelector('.ob-opt'));
     if (t) t.focus({ preventScroll: true });
-    const card = OB && OB.el.querySelector('.ob-card');
-    if (card) card.scrollTop = 0;
+    for (const sel of ['.ob-card', '.ob-main', '.ob-text']) { const e = OB && OB.el.querySelector(sel); if (e) e.scrollTop = 0; }
   }
   function choose(m) {
     if (!OB) return;
+    const switching = !!OB.mode;                 // 카드 안에서 바꾼 것인지, 첫 화면에서 고른 것인지
     setMode(m);
     OB.mode = m; OB.i = 0; OB.help = false;
     renderOb();
-    focusIn(`.ob-seg button[data-mode="${m}"]`);
+    focusIn(switching ? `.ob-seg button[data-mode="${m}"]` : '.ob-next');
   }
   function go(d) {
     if (!OB || !OB.mode) return;
@@ -362,12 +362,14 @@ window.MMGuide = function (ctx) {
           h('button', { class: 'ob-skip', type: 'button', on: { click: () => finish(false) } }, '건너뛰기')),
         h('div', { class: 'ob-main' },
           h('div', { class: 'ob-text' },
-            h('h2', { class: 'ob-title', id: 'obTitle', text: '이번 회의, 어떻게 참여하나요?' }),
+            h('div', { class: 'ob-step', text: '먼저 하나만 골라 주세요' }),
+            h('h2', { class: 'ob-title', id: 'obTitle', tabindex: '-1', text: '이번 회의, 어떻게 참여하나요?' }),
             h('p', { text: 'MINIME는 회의에 못 오는 팀원 대신 그 사람의 미니미가 참석하는 회의방이에요. 상황을 고르면 필요한 안내만 보여 드려요.' }),
             h('div', { class: 'ob-opts', role: 'group', 'aria-label': '내 상황 고르기' }, opt('attend'), opt('away'))),
-          h('div', { class: 'ob-art' }, PREVIEWS.pick()))));
+          h('div', { class: 'ob-art' }, PREVIEWS.pick())),
+        h('div', { class: 'ob-foot' }, h('span', { class: 'ob-foot-note', text: '고른 상황은 언제든 바꿀 수 있어요.' }))));
     OB.el.setAttribute('aria-labelledby', 'obTitle');
-    focusIn('.ob-opt');
+    focusIn('.ob-title');                        // 선택지 하나가 미리 골라진 것처럼 보이지 않게 제목에 초점을 둔다
   }
   function renderOb() {
     if (!OB.mode) { renderPick(); return; }

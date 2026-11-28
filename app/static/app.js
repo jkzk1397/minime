@@ -183,8 +183,8 @@
   // ================================================================ 로비
   // 시작 안내에서 고른 상황(참석 / 불참)에 따라 첫 화면의 '다음 할 일'이 달라진다. 여기서 바로 상황을 바꿀 수도 있다.
   const LOBBY_STEPS = {
-    attend: ['방 코드를 넣고 내 이름을 눌러 들어가요.', '미니미가 말하면 밑줄 친 문장을 눌러 근거를 확인해요.', '“~로 가자”라고 말하면 결정이 기록돼요. 불참자의 입장이 있는 안건은 보류로 남아요.'],
-    away: ['방 코드를 넣고 내 이름을 눌러 들어가요.', '들어가면 내 미니미 준비가 바로 열려요. 자료를 올리거나 빠른 입장 체크를 해요.', '자리 비움을 켜고 나가요. 돌아와서 자리 비움을 끄면 “내가 빠진 사이”가 열려요.'],
+    attend: ['방 코드를 넣고 내 이름을 눌러 들어가요.', '미니미가 말하면 밑줄 친 문장을 눌러 근거를 확인해요.', '“~로 가자”라고 말하면 결정이 기록돼요.'],
+    away: ['방 코드를 넣고 내 이름을 눌러 들어가요.', '바로 열리는 내 미니미 준비에서 입장을 남겨요.', '자리 비움을 켜면 미니미가 대신 참석해요.'],
   };
   function renderLobbyNext() {
     const box = $('#lobbyNext');
@@ -198,7 +198,7 @@
         h('button', { class: 'text-btn', id: 'guideBtn', type: 'button', on: { click: () => openGuide({ pick: true }) } }, icon('help', 'xs'), '처음이라면 시작 안내 보기'));
       return;
     }
-    fill(box, h('div', { class: 'lobby-next-head' }, h('b', { text: '다음 할 일' }), h('span', { class: 'muted sm', text: mode === 'away' ? '미니미를 보내는 사람' : '회의에 참석하는 사람' })),
+    fill(box, h('div', { class: 'lobby-next-head' }, h('b', { text: '다음 할 일' })),
       seg,
       h('ol', { class: 'lobby-steps', 'data-mode': mode }, LOBBY_STEPS[mode].map((t, i) => h('li', {}, h('span', { class: 'n', 'aria-hidden': 'true', text: String(i + 1) }), h('span', { text: t })))),
       h('button', { class: 'text-btn', id: 'guideBtn', type: 'button', on: { click: () => openGuide({ mode }) } }, icon('help', 'xs'), '자세한 안내와 도움말 보기'));
@@ -222,6 +222,19 @@
     }
   }
 
+  // 첫 화면 오른쪽 칸: 방 들어가기 / 새 방 만들기. 예시 자료 채우기는 관리자 화면에서 켠다.
+  function lobbyTab(which, { seed = false } = {}) {
+    const create = which === 'create';
+    $('#tabJoin').setAttribute('aria-selected', String(!create));
+    $('#tabCreate').setAttribute('aria-selected', String(create));
+    $('#joinPane').hidden = create;
+    $('#createPane').hidden = !create;
+    $('#newRoomSeedLive').checked = create && seed;
+    $('#seedNote').hidden = !(create && seed);
+    const f = $(create ? '#newRoomId' : '#roomInput');
+    if (f) f.focus();
+  }
+
   function showLobby(roomId) {
     closeWs();
     $('#app').hidden = true;
@@ -234,12 +247,12 @@
   }
 
   async function loadLobbyRoom(roomId) {
+    if ($('#joinPane').hidden) lobbyTab('join');
     try {
       const d = await api('GET', `/api/rooms/${encodeURIComponent(roomId)}`);
       const box = $('#lobbyRoom');
       box.hidden = false;
       box.dataset.room = roomId;
-      $('#observeBtn').hidden = false;
       $('#lobbyRoomTitle').textContent = d.room.title || roomId;
       $('#lobbyAgenda').textContent = d.room.agenda || '안건이 아직 없어요';
       const members = d.members.members;
@@ -254,9 +267,8 @@
       }) : h('p', { class: 'empty', text: '아직 팀원이 없어요. 새 팀원으로 들어오세요.' }));
     } catch (e) {
       $('#lobbyRoom').hidden = true;
-      $('#observeBtn').hidden = true;
       toast(e.message, 'bad');
-      if (/없는 방/.test(e.message)) { const d = $('#newRoomForm').closest('details'); d.open = true; $('#newRoomId').value = roomId; }
+      if (/없는 방/.test(e.message)) { lobbyTab('create'); $('#newRoomId').value = roomId; }
     }
   }
 
@@ -1075,7 +1087,7 @@
       catch (e) { toast(e.message, 'bad'); inp.select(); }
     };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) go(); });
-    openModal({ eyebrow: '방 관리', title: '비밀번호를 입력해 주세요', body: [
+    openModal({ eyebrow: '관리자', title: '비밀번호를 입력해 주세요', body: [
       note ? h('p', { class: 'muted sm', text: note }) : null,
       h('div', { class: 'row-form' }, inp, h('button', { class: 'btn primary', type: 'button', on: { click: go } }, '열기'))] });
     setTimeout(() => inp.focus(), 50);
@@ -1103,7 +1115,14 @@
       h('td', {}, h('div', { text: MEETING_KO[r.status] || r.status }), h('div', { class: 'muted sm', text: `대화 ${r.messages} · 결정 ${r.decisions}` })),
       h('td', { class: 'muted sm', text: ago(r.last_ts) }),
       h('td', { class: 'acts' }, act('들어가기', '', enter(r)), act('대화 초기화', 'ghost', reset(r)), act('삭제', 'danger', remove(r)))));
-    openModal({ eyebrow: '방 관리', title: `방 ${rooms.length}개`, wide: true, body: [
+    const cur = !$('#lobby').hidden && !$('#lobbyRoom').hidden ? $('#lobbyRoom').dataset.room : '';
+    const tool = (ic, label, fn) => h('button', { class: 'btn', type: 'button', on: { click: fn } }, icon(ic), label);
+    openModal({ eyebrow: '관리자', title: '시연과 방 관리', wide: true, body: [
+      h('div', { class: 'admin-tools' },
+        tool('play', '예시 회의방 열기', () => { closeModal(); lobbyTab('join'); $('#roomInput').value = 'demo'; loadLobbyRoom('demo'); }),
+        tool('users', '예시 팀원이 있는 연습 방 만들기', () => { closeModal(); lobbyTab('create', { seed: true }); }),
+        cur ? tool('eye', `'${cur}' 방을 발표 화면으로 보기`, () => { closeModal(); join(cur, null, true); }) : null),
+      h('div', { class: 'admin-sub', text: `방 ${rooms.length}개` }),
       rooms.length ? h('div', { class: 'admin-table' }, h('table', {},
         h('thead', {}, h('tr', {}, ['방', '팀원', '상태', '마지막 활동', ''].map(t => h('th', { text: t })))),
         h('tbody', {}, rows))) : h('p', { class: 'muted', text: '아직 만든 방이 없어요.' }),
@@ -1220,10 +1239,10 @@
         enter(room, m.user_id, () => afterSeat(m.user_id, { name: m.name, isNew: true }));
       } catch (err) { toast(err.message, 'bad'); }
     });
-    $('#observeBtn').addEventListener('click', () => join($('#lobbyRoom').dataset.room, null, true));
     document.addEventListener('minime:guide-mode', () => renderLobbyNext());
     $('#adminBtn').addEventListener('click', () => openAdmin());
-    $('#demoRoomBtn').addEventListener('click', () => { $('#roomInput').value = 'demo'; loadLobbyRoom('demo'); });
+    $('#tabJoin').addEventListener('click', () => lobbyTab('join'));
+    $('#tabCreate').addEventListener('click', () => lobbyTab('create'));
     $('#newRoomForm').addEventListener('submit', async e => {
       e.preventDefault();
       const f = e.currentTarget;
@@ -1234,7 +1253,7 @@
       try {
         await api('POST', '/api/rooms', { room_id: f.room_id.value.trim(), title: f.title.value, agenda: f.agenda.value, issues, seed: f.seed_live.checked ? 'live' : false });
         const id = f.room_id.value.trim();
-        $('#roomInput').value = id; loadLobbyRoom(id); f.reset(); f.closest('details').open = false;
+        f.reset(); lobbyTab('join'); $('#roomInput').value = id; loadLobbyRoom(id);
         toast('방을 만들었어요. 자리를 고르거나 새 팀원으로 들어오세요.');
       } catch (err) { toast(err.message, 'bad'); }
     });

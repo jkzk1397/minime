@@ -37,9 +37,11 @@ def test_lobby_and_seat_follow_the_chosen_mode():
     assert 'id="lobbyNext"' in HTML
 
 
-def test_demo_controls_live_only_in_the_demo_section():
+def test_demo_controls_are_out_of_the_default_screens():
+    """시연 도구는 첫 화면과 회의방 위쪽에 없고 관리자 화면(비밀번호 뒤)에만 있다."""
     head = HTML[HTML.index('<div class="head-actions">'):HTML.index('<div class="pop-wrap">')]
     assert "demoBtn" not in head and "시연" not in head
-    tools = HTML[HTML.index('id="lobbyTools"'):HTML.index("</main>")]
-    for control in ("demoRoomBtn", "newRoomSeedLive", "observeBtn", "adminBtn"):
-        assert control in tools
+    lobby = HTML[HTML.index('<main id="lobby"'):HTML.index("</main>")]
+    assert "시연" not in lobby and "예시 회의방" not in lobby
+    assert 'id="adminBtn"' in lobby and 'id="tabJoin"' in lobby and 'id="tabCreate"' in lobby
+    assert "예시 회의방 열기" in APP and "admin-tools" in APP

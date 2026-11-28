@@ -946,4 +946,68 @@ body.ob-open{overflow:hidden}
 .lobby-steps .n{flex:none;display:grid;place-items:center;width:24px;height:24px;margin-top:1px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:12.5px}
 .lobby-next .text-btn{align-self:flex-start;color:var(--accent);font-size:13.5px}
 @media (max-width:860px){.lobby{grid-template-columns:minmax(0,1fr);padding-top:28px}}
-@media (min-width:761px){.ob-main{min-height:400px}}
+
+/* ---- 치수 고정 (모든 상태를 재서 맞춤): 안내 창은 상황·카드·도움말과 상관없이 같은 크기, 같은 자리 ---- */
+.ob-card,.lobby,.toast{word-break:keep-all;overflow-wrap:anywhere}
+.ob-card{height:min(600px,calc(100dvh - 40px));max-height:none;overflow:hidden}
+.ob-head{flex:none;height:56px;padding:0 14px 0 20px}
+.ob-foot{flex:none;height:60px;padding:0 20px}
+.ob-main{flex:1;min-height:0;padding:28px;align-items:stretch;overflow:hidden}
+.ob-text{overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+.ob-title{text-wrap:wrap}
+.ob-art{padding:16px;place-items:stretch}
+.pv{height:100%;display:flex;flex-direction:column}
+.pv-body{flex:1;justify-content:center}
+.ob-foot-note{font-size:13.5px;color:var(--muted)}
+.ob-opt{min-height:64px}
+.lobby-steps li{min-height:24px}
+@media (max-width:760px){
+  .ob-card{height:calc(100dvh - 20px)}
+  .ob-main{display:flex;flex-direction:column;gap:18px;padding:20px;overflow-y:auto}
+  .ob-text{overflow:visible;padding-right:0;flex:none}
+  .ob-art{order:0;flex:none;padding:12px}
+  .pv{height:auto}
+}
+
+/* ---- 화면 미리보기 다듬기: 상자를 한 겹으로, 내용은 항상 같은 높이에서 시작 ---- */
+.ob-art{padding:0;background:none}
+.pv{background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line);border-radius:14px}
+.pv-bar{height:44px;padding:0 16px}
+.pv-body{justify-content:flex-start;padding:16px;gap:12px}
+.pv-bubble,.pv-seat,.pv-line{background:var(--panel);box-shadow:var(--shadow-soft)}
+.pv-row.me .pv-bubble{box-shadow:inset 0 0 0 1.5px var(--line-2)}
+.pv-bubble.mini,.pv-seat.mini{background:var(--accent-soft);box-shadow:none}
+.pv-bubble.dim{background:var(--panel);color:var(--ink-2)}
+.pv-toggle{background:var(--panel)}
+.pv-btn{background:var(--sunken)}
+.pv-line .pv-btn{background:var(--panel-2)}
+.pv-line .pv-btn.on,.pv-btn.on{background:var(--accent);color:var(--on-accent)}
+.pv-dec,.pv-arrow{align-self:flex-start;margin-left:0}
+.pv-row.me+.pv-dec{margin-top:2px}
+.ob-title:focus{outline:none}
+@media (max-width:760px){.ob-art{padding:0}}
+
+/* ---- 첫 화면 오른쪽 칸: 들어가기 / 만들기 탭, 큰 입력 칸. 시연 도구는 관리자 화면으로 ---- */
+.lobby-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lobby-card{padding:20px;gap:20px}
+.card-seg{display:flex;align-self:stretch}
+.card-seg button{flex:1;justify-content:center;height:36px;padding:0 12px}
+.card-seg button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(40,30,80,.12)}
+:root[data-theme="dark"] .card-seg button[aria-selected="true"]{box-shadow:0 0 0 1px rgba(255,255,255,.14)}
+.lobby-card .stack{gap:16px}
+.lobby-label{font-size:13.5px;font-weight:600;color:var(--ink)}
+.lobby-card .room-row input,.lobby-card .room-row .btn{height:44px}
+.lobby-card .room-row input{font-size:15px;padding:0 14px}
+.lobby-card .room-row .btn{padding:0 18px;font-size:14px}
+.lobby-card .lobby-hint{font-size:13.5px}
+.lobby-card .field{font-size:13.5px;color:var(--ink)}
+.lobby-card .field input{height:40px;padding:0 12px}
+.lobby-card #newRoomForm>.btn{height:44px;font-size:14px}
+.lobby-card .fold{padding-top:14px}
+.lobby-room-head{padding:14px 0 0;border-top:1px solid var(--line)}
+.lobby-admin{align-self:flex-end;font-size:12.5px;color:var(--faint);padding:4px 8px;border-radius:8px}
+.lobby-admin:hover,.lobby-admin:focus-visible{color:var(--ink-2);background:var(--sunken)}
+.admin-tools{display:flex;flex-wrap:wrap;gap:8px}
+.admin-sub{margin-top:8px;font-size:13.5px;font-weight:700;color:var(--ink-2)}
+.lobby-admin{align-self:auto;margin-left:auto}
+.admin-table th{white-space:nowrap}

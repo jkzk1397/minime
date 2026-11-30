@@ -106,10 +106,14 @@
   const nameOf = uid => { if (S.byId[uid]) return S.byId[uid].name; if (uid) S.unknownSeen = true; return '알 수 없음'; };
   const colorOf = uid => (S.byId[uid] ? S.byId[uid].color : 0) || 0;
 
+  const MASCOT = '/static/brand/icon-64.png';
+  // 미니미는 마스코트 얼굴로, 누구 미니미인지는 오른쪽 아래 이름 첫 글자로 보여 준다
   function avatar(m, { mini = false, size = '', online = null } = {}) {
-    const el = h('span', { class: `av ${size} c${(m && m.color) || 0}${mini ? ' mini' : ''}`, 'aria-hidden': 'true' },
-      ((m && m.name) || '?').slice(0, 1));
-    if (online != null && !mini) el.append(h('span', { class: `dot${online ? ' on' : ''}` }));
+    const init = ((m && m.name) || '?').slice(0, 1);
+    if (mini) return h('span', { class: `av ${size} c${(m && m.color) || 0} mini`, 'aria-hidden': 'true' },
+      h('img', { src: MASCOT, alt: '' }), h('span', { class: 'who-badge', text: init }));
+    const el = h('span', { class: `av ${size} c${(m && m.color) || 0}`, 'aria-hidden': 'true' }, init);
+    if (online != null) el.append(h('span', { class: `dot${online ? ' on' : ''}` }));
     return el;
   }
 
@@ -481,11 +485,10 @@
       return;
     }
     const r = m.readiness || { covered: 0, total: 0 };
-    const pct = r.total ? Math.round(100 * r.covered / r.total) : 0;
     bar.className = `me-bar c${m.color || 0}`;
     fill(bar, avatar(m, { online: true }),
       h('div', { class: 'info', title: `준비도: 쟁점 ${r.total}개 중 ${r.covered}개에 답할 수 있어요` }, h('div', { class: 'nm', text: m.name }),
-        h('div', { class: `sub${r.ready ? ' ready' : ''}` }, h('span', { class: 'meter' }, h('i', { style: `width:${pct}%` })), `준비 ${r.covered}/${r.total}`)),
+        h('div', { class: `sub${r.ready ? ' ready' : ''}`, text: r.ready ? '미니미 준비 완료' : `미니미 준비 ${r.covered}/${r.total}` })),
       h('button', { class: 'icon-btn sm prep-btn', type: 'button', title: '내 미니미 준비', 'aria-label': '내 미니미 준비', on: { click: () => panels().openPrep(S.me) } }, icon('mini')),
       h('button', { class: 'away-toggle', type: 'button', role: 'switch', 'aria-checked': String(!!m.mini_on), title: '자리를 비우면 미니미가 대신 참석해요', on: { click: () => toggleAway() } },
         '자리 비움', h('span', { class: 'switch' })));
@@ -606,7 +609,8 @@
   const chipTag = (text, title) => h('span', { class: 'chip-tag', text, title: title || '' });
   const whoLine = (name, tags, ts) => h('div', { class: 'who' }, h('b', { text: name }), tags, ts ? h('time', { text: fmtTime(ts) }) : null);
   const miniHead = (mem, label, ts) => whoLine(`${mem.name} 미니미`, [label ? chipTag(label) : null], ts);
-  const miniAvatar = mem => h('span', { class: `av mini c${mem.color || 0}`, 'aria-hidden': 'true', title: `${mem.name} 미니미` }, 'AI');
+  const miniAvatar = mem => { const a = avatar(mem, { mini: true }); a.title = `${mem.name} 미니미`; return a; };
+  const aiTag = () => h('span', { class: 'ai-tag', title: '사람이 아니라 AI가 한 말이에요', text: 'AI' });
 
   // 미니미 말풍선을 누르면 왜 말했는지(개입 판단 · 근거)를 서랍으로 연다
   function whyBubble(bubble, meta) {
@@ -640,7 +644,7 @@
     return h('div', { class: `row mini other c${mem.color || 0} ${cont ? 'cont' : 'first'}${!cont && chained(m, prev) ? ' chain' : ''}${abst ? ' abstain' : ''}${meta.memo ? ' memo' : ''}${rv.status === 'fix' ? ' fixed' : ''}` },
       miniAvatar(mem),
       h('div', { class: 'col' },
-        cont && !rv.status ? null : h('div', { class: 'who' }, h('b', { text: `${mem.name} 미니미` }), label ? chipTag(label) : null,
+        cont && !rv.status ? null : h('div', { class: 'who' }, h('b', { text: `${mem.name} 미니미` }), aiTag(), label ? chipTag(label) : null,
           rv.status === 'ok' ? h('span', { class: 'chip-tag ok', title: `${mem.name} 님이 돌아와서 맞다고 확인했어요`, text: '본인 확인' }) : null,
           rv.status === 'fix' ? h('span', { class: 'chip-tag bad', title: `${mem.name} 님이 돌아와서 바로잡았어요`, text: '본인 정정' }) : null,
           guard ? h('span', { class: 'chip-tag', title: '입장 카드의 양보 불가 조건이 빠지지 않게 덧붙였어요', text: '조건 유지' }) : null,

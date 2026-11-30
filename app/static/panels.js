@@ -1149,7 +1149,7 @@ window.MMPanels = function (ctx) {
     const bubble = h('div', { class: 'bubble' });
     renderCited(bubble, x.text || '', x.citations || []);
     return h('div', { class: `row mini first c${m.color || 0}${x.abstain ? ' abstain' : ''}`, style: 'margin-top:0' },
-      h('span', { class: `av mini c${m.color || 0}`, 'aria-hidden': 'true' }, 'AI'),
+      h('span', { class: `av mini c${m.color || 0}`, 'aria-hidden': 'true' }, h('img', { src: '/static/brand/icon-64.png', alt: '' })),
       h('div', { class: 'col' },
         h('div', { class: 'who' }, h('b', { text: `${m.name} 미니미` }),
           x.abstain ? h('span', { class: 'chip-tag', text: x.abstain === 'commit' ? '약속 보류' : '확인 필요' }) : null,

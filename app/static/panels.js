@@ -4,7 +4,7 @@
 'use strict';
 window.MMPanels = function (ctx) {
   const { $, $$, h: h0, fill: fill0, icon, avatar, tag, toast, api, busy, S, send, nameOf, engineLabel, fmtTime, clip,
-    openModal, closeModal, confirmModal, openSheet, toggleAway, renderCited, decideForm, ACT, DSTATUS, RSTATE, speakBtn, guide } = ctx;
+    openModal, closeModal, confirmModal, openSheet, closeSheet, toggleAway, renderCited, decideForm, ACT, DSTATUS, RSTATE, speakBtn, guide } = ctx;
 
   // ================================================================ 작은 도구
   // 중첩 배열·null 자식을 여기서 펼치고 걸러서, core의 h·fill 구현에 기대지 않는다.
@@ -307,7 +307,7 @@ window.MMPanels = function (ctx) {
 
   async function openPrep(uid, { tab = null, preview = null } = {}) {
     const isPreview = preview != null ? preview : uid !== S.me;
-    S.prep = { uid, tab: tab ?? (S.prep && S.prep.uid === uid ? S.prep.tab : 0), data: null, preview: isPreview };
+    S.prep = { uid, tab: tab ?? (S.prep && S.prep.uid === uid ? S.prep.tab : 0), data: null, preview: isPreview, tabAsked: tab != null && tab !== 1 };
     const m = S.byId[uid];
     openSheet(isPreview ? '화면 미리보기' : (m ? [m.name, m.role].filter(Boolean).join(' · ') : '내 미니미'),
       isPreview ? `${m ? m.name : ''} 님의 미니미 준비` : '내 미니미 준비');
@@ -347,6 +347,9 @@ window.MMPanels = function (ctx) {
       (d.stances || []).some(s => s.status === 'confirmed'),
       !!r.ready,
     ];
+    // 처음에는 한 화면짜리 간단 준비를 보여 준다. 자세히 준비하기를 누르면 다섯 단계가 열린다.
+    if (P.simple == null) P.simple = !P.preview && !P.tabAsked;
+    if (P.simple) { fill($('#sheetBody'), h('div', { class: 'prep-sec prep-simple' }, prepSimple(d))); return; }
     const tab = Math.max(0, Math.min(PREP_TABS.length - 1, Number(P.tab) || 0));
     const stepper = h('div', { class: 'stepper' }, PREP_TABS.map((t, i) => h('button', {
       type: 'button', class: done[i] ? 'done' : '', 'aria-current': String(tab === i),
@@ -356,6 +359,7 @@ window.MMPanels = function (ctx) {
     const root = $('#sheetBody');
     fill(root,
       P.preview ? h('div', { class: 'preview-note' }, icon('eye', 'xs'), `${d.name} 님 화면 미리보기 · 읽기 전용`) : null,
+      P.preview ? null : h('button', { class: 'text-btn prep-switch', type: 'button', on: { click: () => { P.simple = true; renderPrep(); } } }, '간단히 준비하기로 돌아가기'),
       stepper,
       h('div', { class: 'prep-sec' }, body));
     if (P.preview && root) {
@@ -627,8 +631,38 @@ window.MMPanels = function (ctx) {
     ];
   }
 
+  // ---- 간단 준비: 쟁점마다 고르고 저장하면 바로 자리 비움까지. 자료는 선택.
+  function prepSimple(d) {
+    const r = d.readiness || { covered: 0, total: 0 };
+    const m = S.byId[S.prep.uid] || {};
+    const docs = (d.reports || []).length;
+    const addExample = btn => run(btn, '넣는 중…', async () => {
+      await prepApi('POST', '/reports', { title: d.example.report_title, text: d.example.report_text });
+      const fresh = await api('GET', memberUrl(S.prep.uid));
+      for (const s of (fresh.stances || []).filter(x => x.status === 'candidate')) await prepApi('POST', `/stances/${s.id}/confirm`, { ok: true });
+      toast('예시 메모를 넣고 입장 카드로 확인했어요.');
+      await refreshPrep();
+    });
+    const exBtn = d.example && !docs ? h('button', { class: 'btn', type: 'button' }, icon('doc', 'xs'), '예시 메모 넣기') : null;
+    if (exBtn) exBtn.addEventListener('click', () => addExample(exBtn));
+    const quick = prepQuick(d, { simple: true });
+    const detail = method => () => { S.prep.simple = false; S.prep.tab = 1; if (method) S.prep.method = method; renderPrep(); };
+    return [
+      h('div', { class: 'simple-head' },
+        h('b', { text: r.ready ? '미니미가 준비됐어요' : '쟁점마다 내 생각만 골라 주세요' }),
+        h('span', { text: r.ready ? `쟁점 ${r.total}개 중 ${r.covered}개에 답할 수 있어요. 자리 비움을 켜면 미니미가 대신 참석해요.` : '고른 그대로 미니미가 전해요. 모르는 쟁점은 비워 두면 질문으로 남겨요.' })),
+      (q => q.rows || q)(quick),
+      h('div', { class: 'simple-doc' },
+        h('div', { class: 'grow' }, h('b', { text: docs ? `올린 자료 ${docs}개` : '자료가 있나요? (선택)' }),
+          h('span', { text: '자료를 올리면 미니미가 원문을 근거로 보여 줘요.' })),
+        exBtn, h('button', { class: 'btn', type: 'button', on: { click: detail('docs') } }, icon('upload', 'xs'), '자료 올리기')),
+      quick.actions || null,
+      h('button', { class: 'text-btn prep-switch', type: 'button', on: { click: detail(null) } }, '프로필, 인터뷰까지 자세히 준비하기'),
+    ];
+  }
+
   // ---- 빠른 입장 체크: 고른 그대로 '확인된 입장'이 된다 (AI가 덧붙이지 않음)
-  function prepQuick(d) {
+  function prepQuick(d, { simple = false } = {}) {
     const issues = (S.room && S.room.issues) || [];
     if (!issues.length) {
       return h('div', { class: 'empty-box' }, h('b', { text: '아직 쟁점이 없어요' }),
@@ -659,7 +693,7 @@ window.MMPanels = function (ctx) {
       states.push(st);
       return h('div', { class: 'quick-row' },
         h('div', { class: 'quick-title' }, h('b', { text: issue.title }), old ? tag('저장됨', 'ok') : null),
-        chips,
+        simple && !opts.length ? null : chips,
         h('div', { class: 'grid2' }, reason, red));
     });
     const save = h('button', { class: 'btn primary', type: 'button' }, icon('check', 'xs'), '이대로 저장');
@@ -673,9 +707,20 @@ window.MMPanels = function (ctx) {
         toast(res.created
           ? `입장 ${res.created}개를 저장했어요. 쟁점 ${r.total || 0}개 중 ${r.covered || 0}개에 답할 수 있어요.`
           : '기존 빠른 입장을 철회했어요.');
-        S.prep.tab = 4; renderPrep();
+        if (!simple) S.prep.tab = 4;
+        renderPrep();
       });
     });
+    if (simple) {
+      const me = S.byId[S.prep.uid] || {};
+      const ready = (d.readiness || {}).ready;
+      const go = h('button', { class: 'btn primary', type: 'button' }, me.mini_on ? '미니미가 참석 중이에요' : '자리 비움 켜기');
+      go.disabled = !ready || !!me.mini_on;
+      go.addEventListener('click', () => { closeSheet(); toggleAway(true); });
+      fill(save, icon('check', 'xs'), '저장');
+      save.className = ready ? 'btn' : 'btn primary';
+      return { rows, actions: h('div', { class: 'simple-actions' }, save, go) };
+    }
     return [
       h('p', { class: 'muted sm', style: 'margin:0', text: '고른 그대로 입장 카드가 돼요. 모르는 쟁점은 "아직 모름"이면 질문으로 남겨요.' }),
       rows, right(save),

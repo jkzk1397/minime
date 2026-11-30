@@ -203,11 +203,15 @@ def lobby_rooms():
 async def create_room(body: RoomIn):
     if not ROOM_RE.match(body.room_id):
         raise HTTPException(400, "방 코드는 영문·숫자·-·_ 32자 이내예요.")
-    if hub.exists(body.room_id):
+    if hub.exists(body.room_id) or body.room_id in seed.AUTO_ROOMS:
         raise HTTPException(409, "이미 있는 방 코드예요.")
+    if body.seed not in (False, True, "live", "final"):
+        raise HTTPException(400, "알 수 없는 방 종류예요.")
     room = hub.room(body.room_id)
     autoplay.stop(body.room_id, clear=True)
-    if body.seed == "live":
+    if body.seed == "final":
+        seed.seed_final_room(room)
+    elif body.seed == "live":
         seed.seed_live_room(room)
     elif body.seed:
         seed.seed_room(room)
@@ -330,7 +334,7 @@ class AvatarIn(BaseModel):
     avatar: str = ""
 
 
-AVATAR_RE = re.compile(r"^[a-z0-9]{0,12}$")
+AVATARS = {"", "bear", "cat", "dog", "rabbit", "fox", "penguin", "otter", "hamster", "owl"}
 
 
 @app.post("/api/rooms/{room_id}/members")
@@ -345,7 +349,7 @@ async def create_member(room_id: str, body: MemberIn):
         raise HTTPException(409, "같은 이름의 팀원이 있어요. 목록에서 골라 주세요.")
     uid = "m" + new_id()
     p = add_persona(room, uid, name, body.role.strip()[:20])
-    p.avatar = body.avatar if AVATAR_RE.match(body.avatar) else ""
+    p.avatar = body.avatar if body.avatar in AVATARS else ""
     await orchestrator.after_persona_change(room_id)
     await hub.broadcast(room_id, await orchestrator.members_payload(room_id))
     return await member_detail(room_id, uid)
@@ -355,7 +359,7 @@ async def create_member(room_id: str, body: MemberIn):
 async def set_avatar(room_id: str, uid: str, body: AvatarIn):
     """프로필 캐릭터 바꾸기. 준비된 그림의 이름만 받는다 (사진 올리기는 없다)."""
     room, p = _member(room_id, uid)
-    if not AVATAR_RE.match(body.avatar):
+    if body.avatar not in AVATARS:
         raise HTTPException(400, "고를 수 없는 캐릭터예요.")
     p.avatar = body.avatar
     hub.save_soon(room_id, 0.1)
@@ -408,7 +412,10 @@ def _clean(xs: list[str], n: int, ln: int = 120) -> list[str]:
 async def update_profile(room_id: str, uid: str, body: ProfileIn):
     room, p = _member(room_id, uid)
     if body.name and body.name.strip():
-        p.name = body.name.strip()[:12]
+        new = body.name.strip()[:12]
+        if any(q.name == new and q is not p for q in room.personas.values()):
+            raise HTTPException(409, "같은 이름의 팀원이 있어요. 다른 이름을 적어 주세요.")
+        p.name = new
     if body.role is not None:
         p.role = body.role.strip()[:20]
     p.profile.intro = body.intro.strip()[:120]
@@ -900,7 +907,8 @@ async def ws_room(ws: WebSocket, room_id: str, uid: str):
         hub.disconnect(room_id, conn)
         hub.set_typing(room_id, uid, False)
         try:
-            await orchestrator.broadcast_members(room_id)
+            if hub.exists(room_id):                          # 지워진 방을 다시 만들지 않는다
+                await orchestrator.broadcast_members(room_id)
         except Exception:
             pass
 

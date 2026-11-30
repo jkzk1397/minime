@@ -160,6 +160,8 @@ def example_for(room: Room, uid: str) -> dict | None:
         ex = examples.get(uid)
         if ex and all(i.title in titles for i in issues):
             return ex
+    if all(i.title in titles for i in FINAL_ISSUES):     # 발표용 방: 누가 빠지든 같은 예시 메모를 넣을 수 있다
+        return FINAL_EXAMPLE
     return None
 
 
@@ -288,4 +290,36 @@ def seed_week11_room(room: Room) -> Room:
     ms.mini_on, ms.away_marker, ms.away_since = True, 0, time.time()
     for p in room.personas.values():
         p.touch()
+    return room
+
+
+# ================================================================ 최종 발표용 방
+# 주제: "최종 발표 영상을 어떻게 찍을까". 팀원은 각자 프로필로 들어오고, 빠지는 사람이 나가기 전에
+# 내 미니미 준비에서 [예시 보고서 넣기]로 아래 메모를 올린 뒤 자리 비움을 켠다. 메모는 과제 안내문을 읽고 쓴 의견이다.
+# 대본은 docs/11-최종-발표-대본.md, 같은 입력을 tests/test_final_demo.py 가 확인한다.
+FINAL_ISSUES = [
+    Issue("i1", "촬영 방식", [{"label": "Zoom 녹화", "keywords": ["Zoom 녹화", "줌 녹화", "Zoom"]},
+                           {"label": "화면 녹화", "keywords": ["화면 녹화만", "화면만 녹화"]}]),
+    Issue("i2", "영상 길이"),
+    Issue("i3", "편집 담당", [], keywords=["편집", "자막", "담당", "맡"]),
+]
+FINAL_PAGES = [
+    "최종 발표 영상 준비 메모. 과제 안내문을 읽고 회의 전에 내 의견을 정리했다.",
+    "촬영 방식은 Zoom 녹화로 진행해야 한다고 생각한다.",
+    "과제 안내문에는 촬영 방식과 관련해 시연에 프로그램을 실제로 조작하는 화면과 그에 따른 결과를 넣으라고 적혀 있다.",
+    "영상 길이는 5분 이내로 맞춰야 한다고 생각한다.",
+    "과제 안내문에는 영상 길이가 제목 화면부터 마무리까지 전체 재생 시간 기준으로 5분 이내라고 적혀 있다.",
+    "편집 담당은 자막을 다른 팀원이 나눠 맡는다면 내가 맡는 데 찬성한다.",
+]
+FINAL_EXAMPLE = {"report_title": "발표 영상 의견 메모", "report_text": "\n\n".join(FINAL_PAGES),
+                 "answers": {"i1": "Zoom 녹화가 좋아. 실제로 조작하는 화면이 보여야 해",
+                             "i2": "5분 안에 끝내야 해", "i3": "편집은 내가 할게. 자막만 나눠 줘"}}
+
+
+def seed_final_room(room: Room) -> Room:
+    seed_room(room)
+    room.title = "생성까스 최종 발표 준비"
+    room.agenda = "최종 발표 영상을 어떻게 찍을까"
+    room.issues = [Issue(i.id, i.title, [dict(o) for o in i.options], keywords=list(i.keywords)) for i in FINAL_ISSUES]
+    room.personas = {}
     return room

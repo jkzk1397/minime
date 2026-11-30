@@ -327,7 +327,8 @@ def history_text(room: Room, n: int = config.SHORT_TERM_N) -> str:
             continue
         p = room.personas.get(m.user_id)
         who = p.name if p else "?"
-        out.append(f"{who} 미니미(AI): {strip_cites(m.text)}" if m.kind == "mini" else f"{who}: {m.text}")
+        text = " ".join(m.text.split())               # 줄바꿈으로 가짜 머리말을 만들지 못하게 한 줄로
+        out.append(f"{who} 미니미(AI): {strip_cites(text)}" if m.kind == "mini" else f"{who}: {text}")
     return "\n".join(out) or "(아직 대화 없음)"
 
 

@@ -14,8 +14,8 @@ from . import config
 from .models import Message, Persona, Room
 
 log = logging.getLogger("minime")
-ROOM_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
-UID_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
+ROOM_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}\Z")
+UID_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}\Z")
 
 
 @dataclass

@@ -119,9 +119,13 @@ def merge_issues(room: Room, issues: list[dict]) -> list:
         if not t:
             continue
         raw = it.get("options")
-        opts = [{"label": o.strip()[:20], "keywords": [o.strip()[:20]]} if isinstance(o, str) else o
-                for o in (raw if isinstance(raw, list) else [])
-                if (o.strip() if isinstance(o, str) else isinstance(o, dict) and o.get("label"))]
+        opts = []
+        for o in (raw if isinstance(raw, list) else [])[:6]:    # 선택지는 글자로만 받는다 (숫자·객체가 섞이면 방 전체가 멈췄다)
+            label = str((o.get("label") if isinstance(o, dict) else o) or "").strip()[:20]
+            if not label or isinstance(o, (list, bool)):
+                continue
+            kws = [str(k).strip()[:20] for k in (o.get("keywords") or [])[:8] if str(k).strip()] if isinstance(o, dict) else []
+            opts.append({"label": label, "keywords": kws or [label]})
         prev = old.get(str(it.get("id") or ""))
         if not prev or prev.title != t or prev.id in used:
             prev = next((i for i in room.issues if i.title == t and i.id not in used), None)

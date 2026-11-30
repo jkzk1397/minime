@@ -140,6 +140,24 @@
     return G;
   }
 
+  // ---- 미니미 말 소리로 듣기: 켜 두면 미니미가 말할 때마다 브라우저 기본 목소리로 읽는다.
+  // 사람 목소리를 흉내 내지 않고 기기에 있는 한국어 음성을 그대로 쓴다. 여러 말이 겹치면 차례로 읽는다.
+  const voiceOn = () => !!store.get('minime.voice', false);
+  function syncVoiceBtn() { const b = $('#voiceBtn'); if (b) { b.setAttribute('aria-checked', String(voiceOn())); b.classList.toggle('on', voiceOn()); } }
+  function sayMini(m) {
+    const synth = window.speechSynthesis;
+    if (!voiceOn() || !synth || typeof SpeechSynthesisUtterance === 'undefined' || !m.text) return;
+    const who = nameOf(m.user_id);
+    const u = new SpeechSynthesisUtterance(`${who} 미니미. ${m.text.replace(/\s*\[[^\]]{1,30}\]/g, '').replace(/[·•]/g, ', ')}`);
+    u.lang = 'ko-KR'; u.rate = 1.05; u.pitch = 1.15;
+    const v = synth.getVoices().find(x => /^ko/i.test(x.lang)); if (v) u.voice = v;
+    const row = S.msgEls.get(m.id);
+    const eq = h('span', { class: 'eq', title: '소리로 읽는 중', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
+    u.onstart = () => { const w = row && row.querySelector('.who'); if (w) w.append(eq); };
+    u.onend = u.onerror = () => eq.remove();
+    synth.speak(u);
+  }
+
   // ---- 음성 브리핑: 브라우저 음성 합성(ko-KR)으로 요약을 읽어 준다 (계획서의 '요약 음성 브리핑')
   const tts = { on: null };
   function speakText(text, btn) {
@@ -239,8 +257,12 @@
     $('#tabCreate').setAttribute('aria-selected', String(create));
     $('#joinPane').hidden = create;
     $('#createPane').hidden = !create;
-    $('#newRoomSeedLive').checked = create && seed;
+    const final = create && seed === 'final';
+    $('#newRoomSeedLive').checked = create && !!seed && !final;
+    $('#newRoomForm').dataset.seed = final ? 'final' : '';
     $('#seedNote').hidden = !(create && seed);
+    $('#seedNote').textContent = final ? '발표 주제의 안건과 쟁점이 채워져요. 팀원은 각자 프로필로 들어와요.' : '예시 팀원 4명과 자료가 함께 채워져요.';
+    if (final && !$('#newRoomId').value) $('#newRoomId').value = 'final';
     const f = $(create ? '#newRoomId' : '#roomInput');
     if (f) f.focus();
   }
@@ -284,13 +306,13 @@
   }
 
   // ---- 열린 방 목록
-  const STATUS_KO = { running: '회의 중', ended: '회의 끝', idle: '시작 전' };
+  const STATUS_KO = { live: '회의 중', running: '회의 중', ended: '회의 끝', idle: '시작 전' };
   async function loadRoomList() {
     const box = $('#roomList');
     let rooms;
     try { rooms = await api('GET', '/api/lobby/rooms'); } catch { return; }
     fill(box, rooms.length ? rooms.map(r => h('button', { class: 'room-item', type: 'button', 'data-room': r.room_id, on: { click: () => { $('#roomInput').value = r.room_id; loadLobbyRoom(r.room_id); } } },
-      h('span', { class: `rstate ${r.status}`, text: STATUS_KO[r.status] || '시작 전' }),
+      h('span', { class: `rstate ${r.status === 'live' ? 'running' : r.status}`, text: STATUS_KO[r.status] || '시작 전' }),
       h('span', { class: 'grow' }, h('b', { text: r.title || r.room_id }), h('span', { class: 'rl', text: r.agenda || '안건이 아직 없어요' })),
       h('span', { class: 'room-count', title: `팀원 ${r.members}명 중 ${r.online}명 접속` }, icon('users', 'xs'), `${r.online}/${r.members}`),
       icon('chev', 'xs')))
@@ -306,7 +328,9 @@
     const b = $('#enterAsMe'); if (!b) return;
     const p = getProfile();
     const mine = p && lobbyMembers.find(m => m.name === p.name);
-    fill(b, p ? [avatar(p, { size: 'sm' }), mine ? `${p.name} 자리로 들어가기` : `${p.name}(으)로 들어가기`] : '프로필 만들고 들어가기');
+    const full = !mine && lobbyMembers.length >= 8;
+    b.disabled = !!(p && full);
+    fill(b, full && p ? '자리가 다 찼어요 (8명)' : p ? [avatar(p, { size: 'sm' }), mine ? `${p.name} 자리로 들어가기` : `${p.name}(으)로 들어가기`] : '프로필 만들고 들어가기');
   }
   async function enterAsMe() {
     const roomId = $('#lobbyRoom').dataset.room; if (!roomId) return;
@@ -455,7 +479,7 @@
         S.messages = d.messages || []; S.drift = d.drift || [];
         if (d.gate) { S.gate = d.gate; S.gateByMsg.set(d.gate.msg_id, d.gate); }
         renderFeed(); renderDash(); break;
-      case 'message': addMessage(d); break;
+      case 'message': addMessage(d); if (d.kind === 'mini') { const el = S.msgEls.get(d.id); if (el) el.classList.add('fresh'); sayMini(d); } break;
       case 'message_update': updateMessage(d.message); break;
       case 'gate': S.gate = d; S.gateByMsg.set(d.msg_id, d); S.selGate = null; panels().renderGate(); panels().renderEvidence(); break;
       case 'drift': S.drift.push(d); if (S.drift.length > 200) S.drift.shift(); panels().renderDrift(); break;
@@ -488,7 +512,32 @@
     }
   }
 
+  // ---- 자리 바뀜 연출: 누가 자리 비움을 켜면 그 사람 캐릭터가 뒤집히며 미니미로 바뀐다 (돌아오면 반대로)
+  function swapFx(m, on) {
+    document.querySelectorAll('.swap-fx').forEach(x => x.remove());
+    const el = h('div', { class: `swap-fx ${on ? 'to-mini' : 'to-me'} c${m.color || 0}`, role: 'status' },
+      h('div', { class: 'swap-card' },
+        h('div', { class: 'swap-stage' },
+          h('span', { class: 'swap-ring' }), h('span', { class: 'swap-ring r2' }),
+          Array.from({ length: 10 }, (_, i) => h('i', { class: 'swap-spark', style: `--a:${i * 36}deg;--d:${(i % 3) * 60}ms` })),
+          h('div', { class: 'swap-flip' },
+            h('div', { class: 'face front' }, avatar(m, { size: 'fill' })),
+            h('div', { class: 'face back' }, h('img', { src: '/static/brand/icon-512.png', alt: '' })))),
+        h('b', { text: on ? `${m.name} 님 대신 미니미가 참석해요` : `${m.name} 님이 돌아왔어요` }),
+        h('span', { text: on ? '본인이 확인한 입장만 출처와 함께 말해요' : '미니미가 한 말과 보류된 결정을 직접 확인해요' })));
+    const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 320); };
+    el.addEventListener('click', close);
+    document.body.append(el);
+    setTimeout(close, 2600);
+  }
+
   function setMembers(list) {
+    if (S.members && S.members.length && !$('#app').hidden) {
+      for (const m of list) {
+        const was = S.byId[m.user_id];
+        if (was && !!was.mini_on !== !!m.mini_on && (m.mini_on || m.user_id !== S.me)) swapFx(m, !!m.mini_on);
+      }
+    }
     S.members = list;
     S.byId = Object.fromEntries(list.map(m => [m.user_id, m]));
     if (S.unknownSeen) { S.unknownSeen = false; renderFeed(); }
@@ -1153,7 +1202,7 @@
     if (running) autoTimer = setInterval(paint, 500);
   }
 
-  // ---------------------------------------------------------------- 방 관리 (비밀번호: 서버 .env 의 ADMIN_PASSWORD, 기본 0301)
+  // ---------------------------------------------------------------- 방 관리 (비밀번호는 서버 .env 의 ADMIN_PASSWORD)
   async function adminApi(method, path, pw, body) {
     const opt = { method, headers: { 'X-Admin-Password': pw } };
     if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
@@ -1220,6 +1269,7 @@
         h('div', { class: 'admin-tools' },
           tool('play', '예시 회의방 열기', '대화가 준비된 demo 방으로 가요.', () => { closeModal(); lobbyTab('join'); $('#roomInput').value = 'demo'; loadLobbyRoom('demo'); }),
           tool('users', '연습 방 만들기', '예시 팀원 자료가 채워진 새 방을 만들어요.', () => { closeModal(); lobbyTab('create', { seed: true }); }),
+          tool('flag', '발표용 방 만들기', '발표 주제의 안건과 쟁점이 채워진 빈 방을 만들어요.', () => { closeModal(); lobbyTab('create', { seed: 'final' }); }),
           tool('eye', '발표 화면으로 보기', cur ? `'${cur}' 방을 자리 없이 지켜봐요.` : '첫 화면에서 방을 먼저 찾아 주세요.', cur ? () => { closeModal(); join(cur, null, true); } : null))),
       h('section', { class: 'admin-sec' },
         h('h4', { class: 'admin-sub' }, '회의방', h('span', { class: 'admin-count', text: String(rooms.length) })),
@@ -1354,7 +1404,7 @@
         return { title: t.trim(), options: opts ? opts.split(/[,，/]/).map(s => s.trim()).filter(Boolean) : [] };
       });
       try {
-        await api('POST', '/api/rooms', { room_id: f.room_id.value.trim(), title: f.title.value, agenda: f.agenda.value, issues, listed: f.listed.checked, seed: f.seed_live.checked ? 'live' : false });
+        await api('POST', '/api/rooms', { room_id: f.room_id.value.trim(), title: f.title.value, agenda: f.agenda.value, issues, listed: f.listed.checked, seed: f.dataset.seed || (f.seed_live.checked ? 'live' : false) });
         const id = f.room_id.value.trim();
         f.reset(); lobbyTab('join'); $('#roomInput').value = id; loadLobbyRoom(id);
         toast('방을 만들었어요. 내 프로필로 들어가 보세요.');
@@ -1391,6 +1441,14 @@
         return;
       }
       confirmModal({ eyebrow: '회의 종료', title: '회의를 끝내고 회의록을 만들까요?', body: '쟁점별 의견과 결정 상태가 정리돼요. 보류된 결정은 불참자가 확인할 때까지 남아요.', ok: '끝내고 정리', onOk: () => send({ type: 'end_meeting' }) });
+    });
+    syncVoiceBtn();
+    $('#voiceBtn').addEventListener('click', () => {
+      const on = !voiceOn(); store.set('minime.voice', on); syncVoiceBtn();
+      if (!on && window.speechSynthesis) window.speechSynthesis.cancel();
+      if (on && !window.speechSynthesis) return toast('이 브라우저는 음성 읽기를 지원하지 않아요.', 'bad');
+      if (on) { const u = new SpeechSynthesisUtterance('미니미가 말하면 소리로 읽어 드릴게요.'); u.lang = 'ko-KR'; window.speechSynthesis.speak(u); }
+      toast(on ? '미니미가 말하면 소리로 읽어요.' : '소리로 읽기를 껐어요.');
     });
     $('#themeBtn').addEventListener('click', () => {
       const cur = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';

@@ -117,6 +117,7 @@ class Persona:
     away_since: float = 0.0
     last_spoke: float = 0.0            # 미니미가 마지막으로 말한 시각 (쿨다운)
     last_digest: dict = field(default_factory=dict)   # 마지막 '내가 빠진 사이' (다시 열기용)
+    avatar: str = ""                   # 프로필 캐릭터 이름 (사진이 아니라 준비된 그림 중 하나)
     version: int = 0                   # 근거가 바뀔 때마다 증가 → 검색 인덱스 재생성
 
     def touch(self) -> None:
@@ -184,6 +185,7 @@ class Room:
     title: str = ""                   # 팀/수업 이름
     agenda: str = ""                  # 오늘 안건
     issues: list[Issue] = field(default_factory=list)
+    listed: bool = True               # 첫 화면의 열린 방 목록에 보일지
     mode: str = "intervene"           # intervene(개입형) | interactive(상호작용형) | call(호출형)
     personas: dict[str, Persona] = field(default_factory=dict)
     messages: list[Message] = field(default_factory=list)

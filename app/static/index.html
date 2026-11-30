@@ -70,28 +70,34 @@
 
   <section class="lobby-side">
     <div class="lobby-card">
+      <div class="me-strip" id="meStrip"></div>
       <div class="mode-seg card-seg" role="tablist" aria-label="회의방">
-        <button type="button" role="tab" id="tabJoin" aria-selected="true" aria-controls="joinPane">방 들어가기</button>
+        <button type="button" role="tab" id="tabJoin" aria-selected="true" aria-controls="joinPane">열린 방</button>
         <button type="button" role="tab" id="tabCreate" aria-selected="false" aria-controls="createPane">새 방 만들기</button>
       </div>
       <div id="joinPane" role="tabpanel" aria-labelledby="tabJoin" class="stack">
-        <form id="roomForm" class="stack-sm" autocomplete="off">
-          <label class="lobby-label" for="roomInput">방 코드</label>
-          <div class="room-row">
-            <input id="roomInput" name="room" placeholder="예: team4" maxlength="32" pattern="[A-Za-z0-9_\-]{1,32}" required aria-describedby="roomHint">
-            <button class="btn primary" type="submit">방 찾기</button>
-          </div>
-          <p class="lobby-hint" id="roomHint">팀원에게 받은 방 코드를 넣어요.</p>
-        </form>
+        <div id="roomListWrap" class="stack">
+          <div id="roomList" class="room-list" aria-live="polite"></div>
+          <form id="roomForm" class="code-form" autocomplete="off">
+            <label class="lobby-label" for="roomInput">방 코드로 들어가기</label>
+            <div class="room-row">
+              <input id="roomInput" name="room" placeholder="예: team4" maxlength="32" pattern="[A-Za-z0-9_\-]{1,32}" required aria-describedby="roomHint">
+              <button class="btn" type="submit">방 찾기</button>
+            </div>
+            <p class="lobby-hint" id="roomHint">목록에 없는 방은 팀원에게 받은 코드로 찾아요.</p>
+          </form>
+        </div>
         <div id="lobbyRoom" class="stack-sm" hidden>
+          <button class="text-btn back-btn" id="backToList" type="button">방 목록으로</button>
           <div class="lobby-room-head">
             <div class="grow"><div class="lobby-title" id="lobbyRoomTitle"></div><div class="lobby-agenda" id="lobbyAgenda"></div></div>
             <span class="online-note" id="lobbyOnline"></span>
           </div>
-          <p class="lobby-hint" id="seatHint">내 이름을 누르면 들어가요.</p>
+          <button class="btn primary enter-me" id="enterAsMe" type="button"></button>
+          <p class="lobby-hint" id="seatHint">이미 있는 자리로 들어가려면 이름을 눌러요.</p>
           <div id="seatGrid" class="seat-grid"></div>
           <details class="fold">
-            <summary>내 이름이 없어요</summary>
+            <summary>다른 이름으로 들어가기</summary>
             <form id="newMemberForm" class="row-form">
               <input name="name" id="newMemberName" placeholder="이름" maxlength="12" required>
               <input name="role" id="newMemberRole" placeholder="맡은 일 (선택)" maxlength="20">
@@ -109,6 +115,7 @@
           <label class="field"><span>오늘 안건</span><input name="agenda" id="newRoomAgenda" placeholder="중간발표 준비" maxlength="120"></label>
           <label class="field"><span>쟁점 <small>한 줄에 하나. 선택지는 '쟁점: A안, B안'</small></span>
             <textarea name="issues" id="newRoomIssues" rows="3" placeholder="발표 범위: 3개 기능, 5개 기능&#10;자료 조사 방법: 설문, 사례 조사&#10;역할과 리허설 일정"></textarea></label>
+          <label class="check-row"><input type="checkbox" name="listed" id="newRoomListed" checked><span>열린 방 목록에 보이기 <small>끄면 방 코드를 아는 사람만 들어와요</small></span></label>
           <input type="checkbox" name="seed_live" id="newRoomSeedLive" hidden>
           <p class="lobby-hint" id="seedNote" hidden>예시 팀원 4명과 자료가 함께 채워져요.</p>
           <button class="btn primary" type="submit">방 만들기</button>

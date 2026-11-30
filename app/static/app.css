@@ -1098,3 +1098,49 @@ body{word-break:keep-all;overflow-wrap:anywhere}
   .lobby-card{padding:20px}
   .lobby-steps li{font-size:15px}
 }
+
+/* ---- 프로필과 열린 방 목록: 닉네임과 캐릭터를 정하고 목록에서 바로 들어간다 ---- */
+.av.pic{background:var(--panel-2);overflow:visible}
+.av.pic img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
+.av.xl{width:64px;height:64px}
+.av.empty{background:var(--sunken);color:var(--muted)}
+.av.empty .ic{width:18px;height:18px}
+.me-strip{display:flex;align-items:center;gap:12px;min-height:44px}
+.me-strip .nm{font-size:15px;font-weight:700;color:var(--ink)}
+.me-strip .rl{font-size:13px;color:var(--muted)}
+.me-strip .av.lg{width:44px;height:44px}
+.me-strip .btn.sm{height:34px;padding:0 14px;font-size:13.5px;border-radius:12px}
+.avatar-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px}
+.avatar-opt{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:50%;transition:transform .12s}
+.av.fill{width:100%;height:100%}
+.avatar-opt:hover{transform:translateY(-2px)}
+.avatar-opt[aria-checked="true"]{box-shadow:0 0 0 3px var(--panel),0 0 0 5.5px var(--accent)}
+.avatar-opt:focus-visible{outline:none;box-shadow:0 0 0 3px var(--panel),0 0 0 5.5px var(--ink)}
+@media (max-width:480px){.avatar-grid{grid-template-columns:repeat(3,72px);gap:16px;justify-content:space-around}}
+.room-list{display:flex;flex-direction:column;gap:8px;max-height:296px;overflow-y:auto;margin:0 -4px;padding:0 4px 2px;scrollbar-width:thin}
+.room-item{display:flex;align-items:center;gap:12px;min-height:68px;padding:12px 12px 12px 14px;border-radius:16px;text-align:left;background:var(--panel-2);transition:background .12s,box-shadow .12s}
+.room-item:hover,.room-item:focus-visible{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent);outline:none}
+.room-item .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.room-item b{font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-item .rl{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rstate{flex:none;width:52px;text-align:center;padding:3px 0;border-radius:8px;font-size:12px;font-weight:700;background:var(--sunken);color:var(--muted)}
+.rstate.running{background:var(--ok-soft);color:var(--ok)}
+.room-count{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.room-count .ic{width:15px;height:15px}
+.room-item>.ic{flex:none;width:16px;height:16px;color:var(--faint)}
+.room-empty{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 16px;border-radius:16px;background:var(--panel-2);text-align:center}
+.room-empty b{font-size:15px;color:var(--ink)}
+.room-empty span{font-size:13.5px;color:var(--muted)}
+.code-form{display:flex;flex-direction:column;gap:8px;padding-top:16px;border-top:1px solid var(--line)}
+.lobby-card .code-form .lobby-label{font-size:13px;font-weight:600;color:var(--ink-2)}
+.lobby-card .code-form .room-row input,.lobby-card .code-form .room-row .btn{height:40px}
+.back-btn{align-self:flex-start;color:var(--muted)}
+.back-btn::before{content:"";width:7px;height:7px;border-left:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);margin-right:2px}
+.lobby-card .lobby-room-head{padding:4px 0 0;border-top:0}
+.lobby-card .lobby-title{font-size:18px}
+.enter-me{height:48px;font-size:15px;gap:10px;margin:8px 0 4px}
+.enter-me .av{box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.check-row{display:flex;align-items:flex-start;gap:10px;font-size:13.5px;color:var(--ink)}
+.check-row input{margin-top:3px;accent-color:var(--accent)}
+.check-row small{display:block;color:var(--muted);font-size:12.5px}
+.me-bar .info{min-width:60px}.me-bar .away-toggle{flex:none}

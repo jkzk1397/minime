@@ -45,3 +45,24 @@ def test_demo_controls_are_out_of_the_default_screens():
     assert "시연" not in lobby and "예시 회의방" not in lobby
     assert 'id="adminBtn"' in lobby and 'id="tabJoin"' in lobby and 'id="tabCreate"' in lobby
     assert "예시 회의방 열기" in APP and "admin-tools" in APP
+
+
+def test_profile_avatar_and_open_room_list(tmp_path, monkeypatch):
+    """프로필 캐릭터는 준비된 그림 이름만 받고, 열린 방 목록은 팀원 이름 없이 인원만 보여 준다."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app)
+    assert c.post("/api/rooms", json={"room_id": "w13open", "title": "열린 방"}).status_code == 200
+    assert c.post("/api/rooms", json={"room_id": "w13hidden", "title": "숨긴 방", "listed": False}).status_code == 200
+    m = c.post("/api/rooms/w13open/members", json={"name": "여우", "avatar": "fox"}).json()
+    assert m["avatar"] == "fox"
+    bad = c.put(f"/api/rooms/w13open/members/{m['user_id']}/avatar", json={"avatar": "../x.png"})
+    assert bad.status_code == 400
+    assert c.put(f"/api/rooms/w13open/members/{m['user_id']}/avatar", json={"avatar": "owl"}).json()["avatar"] == "owl"
+    rooms = c.get("/api/lobby/rooms").json()
+    ids = [r["room_id"] for r in rooms]
+    assert "w13open" in ids and "w13hidden" not in ids and "demo" not in ids
+    row = next(r for r in rooms if r["room_id"] == "w13open")
+    assert row["members"] == 1 and "names" not in row
+    for r in ("w13open", "w13hidden"):
+        c.delete(f"/api/rooms/{r}", headers={"x-admin-password": "0301"})

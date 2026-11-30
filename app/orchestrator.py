@@ -31,7 +31,7 @@ async def members_payload(room_id: str) -> dict:
     for uid, p in list(room.personas.items()):          # 안에서 await 하므로 복사본으로 돈다 (그 사이 입장 가능)
         r = await persona.readiness(room, uid)
         out.append({
-            "user_id": uid, "name": p.name, "role": p.role, "color": p.color, "online": uid in online,
+            "user_id": uid, "name": p.name, "role": p.role, "color": p.color, "avatar": p.avatar, "online": uid in online,
             "mini_on": p.mini_on, "away_since": p.away_since, "intro": p.profile.intro,
             "expertise": p.profile.expertise, "scope": asdict(p.scope),
             "readiness": {k: r[k] for k in ("covered", "total", "ready", "confirmed")},

@@ -162,6 +162,7 @@ class RoomIn(BaseModel):
     title: str = ""
     agenda: str = ""
     issues: list[IssueIn] = Field(default_factory=list)
+    listed: bool = True               # 열린 방 목록에 보이기
     seed: bool | str = False          # True: 시연 시나리오 · "live": 실전 시연(도윤만 비우고 나머지 자료 채움)
 
 
@@ -185,6 +186,19 @@ def rooms(request: Request):
     return hub.list_rooms()
 
 
+@app.get("/api/lobby/rooms")
+def lobby_rooms():
+    """첫 화면의 열린 방 목록. 누구나 볼 수 있으므로 방 이름·안건·인원만 주고 팀원 이름과 대화는 주지 않는다."""
+    hidden = {"demo", seed.WEEK11_ROOM}
+    out = []
+    for r in hub.list_rooms():
+        if r["room_id"] in hidden or not hub.room(r["room_id"]).listed:
+            continue
+        out.append({k: r[k] for k in ("room_id", "title", "agenda", "members", "online", "status", "last_ts")}
+                   | {"away": len(r["away"]), "full": r["members"] >= config.MAX_MEMBERS})
+    return out[:50]
+
+
 @app.post("/api/rooms")
 async def create_room(body: RoomIn):
     if not ROOM_RE.match(body.room_id):
@@ -198,6 +212,7 @@ async def create_room(body: RoomIn):
     elif body.seed:
         seed.seed_room(room)
     room.title = body.title.strip()[:60] or room.title
+    room.listed = bool(body.listed)
     if body.agenda.strip() or body.issues:               # 안건 제목이 비어도 쟁점은 남긴다
         await orchestrator.set_agenda(body.room_id, body.agenda, [i.model_dump() for i in body.issues] or None)
     hub.save_soon(body.room_id, 0.1)
@@ -308,6 +323,14 @@ def invite(room_id: str, request: Request):
 class MemberIn(BaseModel):
     name: str
     role: str = ""
+    avatar: str = ""
+
+
+class AvatarIn(BaseModel):
+    avatar: str = ""
+
+
+AVATAR_RE = re.compile(r"^[a-z0-9]{0,12}$")
 
 
 @app.post("/api/rooms/{room_id}/members")
@@ -321,10 +344,23 @@ async def create_member(room_id: str, body: MemberIn):
     if any(p.name == name for p in room.personas.values()):
         raise HTTPException(409, "같은 이름의 팀원이 있어요. 목록에서 골라 주세요.")
     uid = "m" + new_id()
-    add_persona(room, uid, name, body.role.strip()[:20])
+    p = add_persona(room, uid, name, body.role.strip()[:20])
+    p.avatar = body.avatar if AVATAR_RE.match(body.avatar) else ""
     await orchestrator.after_persona_change(room_id)
     await hub.broadcast(room_id, await orchestrator.members_payload(room_id))
     return await member_detail(room_id, uid)
+
+
+@app.put("/api/rooms/{room_id}/members/{uid}/avatar")
+async def set_avatar(room_id: str, uid: str, body: AvatarIn):
+    """프로필 캐릭터 바꾸기. 준비된 그림의 이름만 받는다 (사진 올리기는 없다)."""
+    room, p = _member(room_id, uid)
+    if not AVATAR_RE.match(body.avatar):
+        raise HTTPException(400, "고를 수 없는 캐릭터예요.")
+    p.avatar = body.avatar
+    hub.save_soon(room_id, 0.1)
+    await hub.broadcast(room_id, await orchestrator.members_payload(room_id))
+    return {"ok": True, "avatar": p.avatar}
 
 
 @app.get("/api/rooms/{room_id}/members/{uid}")

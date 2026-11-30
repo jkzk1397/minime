@@ -107,12 +107,18 @@
   const colorOf = uid => (S.byId[uid] ? S.byId[uid].color : 0) || 0;
 
   const MASCOT = '/static/brand/icon-64.png';
+  // 프로필 캐릭터. 사진을 올리지 않고 준비된 그림 중에서 고른다.
+  const AVATARS = ['bear', 'cat', 'dog', 'rabbit', 'fox', 'penguin', 'otter', 'hamster', 'owl'].map(id => ({ id, src: `/static/avatars/${id}.png` }));
+  const avatarOf = id => AVATARS.find(a => a.id === id);
   // 미니미는 마스코트 얼굴로, 누구 미니미인지는 오른쪽 아래 이름 첫 글자로 보여 준다
   function avatar(m, { mini = false, size = '', online = null } = {}) {
     const init = ((m && m.name) || '?').slice(0, 1);
     if (mini) return h('span', { class: `av ${size} c${(m && m.color) || 0} mini`, 'aria-hidden': 'true' },
       h('img', { src: MASCOT, alt: '' }), h('span', { class: 'who-badge', text: init }));
-    const el = h('span', { class: `av ${size} c${(m && m.color) || 0}`, 'aria-hidden': 'true' }, init);
+    const pic = avatarOf(m && m.avatar);
+    const el = pic
+      ? h('span', { class: `av ${size} c${(m && m.color) || 0} pic`, 'aria-hidden': 'true' }, h('img', { src: pic.src, alt: '' }))
+      : h('span', { class: `av ${size} c${(m && m.color) || 0}`, 'aria-hidden': 'true' }, init);
     if (online != null) el.append(h('span', { class: `dot${online ? ' on' : ''}` }));
     return el;
   }
@@ -187,8 +193,8 @@
   // ================================================================ 로비
   // 시작 안내에서 고른 상황(참석 / 불참)에 따라 첫 화면의 '다음 할 일'이 달라진다. 여기서 바로 상황을 바꿀 수도 있다.
   const LOBBY_STEPS = {
-    attend: ['방 코드를 넣고 내 이름을 눌러 들어가요.', '미니미가 말하면 밑줄 친 문장을 눌러 근거를 확인해요.', '“~로 가자”라고 말하면 결정이 기록돼요.'],
-    away: ['방 코드를 넣고 내 이름을 눌러 들어가요.', '바로 열리는 내 미니미 준비에서 입장을 남겨요.', '자리 비움을 켜면 미니미가 대신 참석해요.'],
+    attend: ['프로필을 만들고 열린 방을 눌러 들어가요.', '미니미가 말하면 밑줄 친 문장을 눌러 근거를 확인해요.', '“~로 가자”라고 말하면 결정이 기록돼요.'],
+    away: ['프로필을 만들고 열린 방을 눌러 들어가요.', '바로 열리는 내 미니미 준비에서 입장을 남겨요.', '자리 비움을 켜면 미니미가 대신 참석해요.'],
   };
   function renderLobbyNext() {
     const box = $('#lobbyNext');
@@ -239,6 +245,84 @@
     if (f) f.focus();
   }
 
+  // ---- 내 프로필: 닉네임과 캐릭터를 이 브라우저에 기억해 두고, 방에 들어갈 때 서버로 보낸다
+  const getProfile = () => { const p = store.get('minime.profile'); return p && p.name ? p : null; };
+  function renderMeStrip() {
+    const p = getProfile();
+    fill($('#meStrip'), p
+      ? [avatar(p, { size: 'lg' }), h('div', { class: 'grow' }, h('div', { class: 'nm', text: p.name }), h('div', { class: 'rl', text: '이 프로필로 방에 들어가요' })),
+        h('button', { class: 'btn sm', type: 'button', on: { click: () => openProfile() } }, '프로필 바꾸기')]
+      : [h('span', { class: 'av lg empty', 'aria-hidden': 'true' }, icon('users')), h('div', { class: 'grow' }, h('div', { class: 'nm', text: '프로필이 아직 없어요' }), h('div', { class: 'rl', text: '닉네임과 캐릭터만 정하면 돼요' })),
+        h('button', { class: 'btn sm primary', type: 'button', on: { click: () => openProfile() } }, '프로필 만들기')]);
+    syncEnterBtn();
+  }
+  function openProfile(after) {
+    const cur = getProfile() || { name: '', avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)].id };
+    let picked = cur.avatar;
+    const name = h('input', { id: 'profName', maxlength: '12', placeholder: '회의방에서 보일 이름', value: cur.name, autocomplete: 'off' });
+    const grid = h('div', { class: 'avatar-grid', role: 'radiogroup', 'aria-label': '캐릭터' }, AVATARS.map(a => {
+      const b = h('button', { type: 'button', role: 'radio', class: 'avatar-opt', 'aria-checked': String(a.id === picked), 'aria-label': a.id },
+        avatar({ avatar: a.id }, { size: 'fill' }));
+      b.addEventListener('click', () => { picked = a.id; grid.querySelectorAll('.avatar-opt').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
+      return b;
+    }));
+    const save = () => {
+      const v = name.value.trim().slice(0, 12);
+      if (!v) { toast('닉네임을 적어 주세요.', 'bad'); name.focus(); return; }
+      store.set('minime.profile', { name: v, avatar: picked });
+      closeModal(); renderMeStrip();
+      if (after) after(); else toast('프로필을 저장했어요.');
+    };
+    name.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) save(); });
+    openModal({ eyebrow: '내 프로필', title: '닉네임과 캐릭터를 골라 주세요', body: [
+      h('label', { class: 'field' }, h('span', { text: '닉네임' }), name),
+      h('div', { class: 'field' }, h('span', { text: '캐릭터' }), grid),
+      h('p', { class: 'lobby-hint', text: '프로필은 이 브라우저에만 저장되고 방에 들어갈 때 팀원에게 보여요. 사진은 올리지 않아요.' }),
+      h('div', { class: 'modal-actions' }, h('button', { class: 'btn', type: 'button', on: { click: closeModal } }, '취소'),
+        h('button', { class: 'btn primary', type: 'button', on: { click: save } }, '저장'))] });
+    setTimeout(() => name.focus(), 50);
+  }
+
+  // ---- 열린 방 목록
+  const STATUS_KO = { running: '회의 중', ended: '회의 끝', idle: '시작 전' };
+  async function loadRoomList() {
+    const box = $('#roomList');
+    let rooms;
+    try { rooms = await api('GET', '/api/lobby/rooms'); } catch { return; }
+    fill(box, rooms.length ? rooms.map(r => h('button', { class: 'room-item', type: 'button', 'data-room': r.room_id, on: { click: () => { $('#roomInput').value = r.room_id; loadLobbyRoom(r.room_id); } } },
+      h('span', { class: `rstate ${r.status}`, text: STATUS_KO[r.status] || '시작 전' }),
+      h('span', { class: 'grow' }, h('b', { text: r.title || r.room_id }), h('span', { class: 'rl', text: r.agenda || '안건이 아직 없어요' })),
+      h('span', { class: 'room-count', title: `팀원 ${r.members}명 중 ${r.online}명 접속` }, icon('users', 'xs'), `${r.online}/${r.members}`),
+      icon('chev', 'xs')))
+      : h('div', { class: 'room-empty' }, h('b', { text: '아직 열린 방이 없어요' }), h('span', { text: '새 방 만들기로 첫 방을 열어 보세요.' })));
+  }
+  function showRoomList() {
+    $('#lobbyRoom').hidden = true; delete $('#lobbyRoom').dataset.room;
+    $('#roomListWrap').hidden = false;
+    loadRoomList();
+  }
+  let lobbyMembers = [];
+  function syncEnterBtn() {
+    const b = $('#enterAsMe'); if (!b) return;
+    const p = getProfile();
+    const mine = p && lobbyMembers.find(m => m.name === p.name);
+    fill(b, p ? [avatar(p, { size: 'sm' }), mine ? `${p.name} 자리로 들어가기` : `${p.name}(으)로 들어가기`] : '프로필 만들고 들어가기');
+  }
+  async function enterAsMe() {
+    const roomId = $('#lobbyRoom').dataset.room; if (!roomId) return;
+    const p = getProfile();
+    if (!p) return openProfile(() => enterAsMe());
+    const mine = lobbyMembers.find(m => m.name === p.name);
+    try {
+      if (mine) {
+        if ((mine.avatar || '') !== (p.avatar || '')) await api('PUT', `/api/rooms/${encodeURIComponent(roomId)}/members/${mine.user_id}/avatar`, { avatar: p.avatar || '' });
+        return pickSeat(roomId, mine);
+      }
+      const m = await api('POST', `/api/rooms/${encodeURIComponent(roomId)}/members`, { name: p.name, role: '', avatar: p.avatar || '' });
+      enter(roomId, m.user_id, () => afterSeat(m.user_id, { name: m.name, isNew: true }));
+    } catch (err) { toast(err.message, 'bad'); }
+  }
+
   function showLobby(roomId) {
     closeWs();
     $('#app').hidden = true;
@@ -247,7 +331,10 @@
     renderAutoplay(null);
     document.title = 'MINIME';
     renderLobbyNext();
-    if (roomId) { $('#roomInput').value = roomId; loadLobbyRoom(roomId); }
+    renderMeStrip();
+    if (roomId) { $('#roomInput').value = roomId; loadLobbyRoom(roomId); } else showRoomList();
+    clearInterval(S.lobbyT);
+    S.lobbyT = setInterval(() => { if (!$('#lobby').hidden && !$('#roomListWrap').hidden && !$('#joinPane').hidden) loadRoomList(); }, 6000);
   }
 
   async function loadLobbyRoom(roomId) {
@@ -256,21 +343,25 @@
       const d = await api('GET', `/api/rooms/${encodeURIComponent(roomId)}`);
       const box = $('#lobbyRoom');
       box.hidden = false;
+      $('#roomListWrap').hidden = true;
       box.dataset.room = roomId;
       $('#lobbyRoomTitle').textContent = d.room.title || roomId;
       $('#lobbyAgenda').textContent = d.room.agenda || '안건이 아직 없어요';
       const members = d.members.members;
+      lobbyMembers = members;
+      syncEnterBtn();
       const online = members.filter(m => m.online).length;
       $('#lobbyOnline').textContent = online ? `${online}명 접속 중` : '';
-      fill($('#seatGrid'), members.length ? members.map(m => {
+      $('#seatHint').hidden = !members.length;
+      fill($('#seatGrid'), members.map(m => {
         const r = m.readiness || { covered: 0, total: 0 };
         return h('button', { class: `seat c${m.color || 0}`, type: 'button', on: { click: () => pickSeat(roomId, m) } },
           avatar(m, { size: 'lg', online: m.online }),
           h('div', { class: 'grow' }, h('div', { class: 'nm', text: m.name }),
             h('div', { class: 'rl', text: m.online ? `${m.role || '역할 미정'} · 접속 중` : `${m.role || '역할 미정'} · 준비 ${r.covered}/${r.total}` })));
-      }) : h('p', { class: 'empty', text: '아직 팀원이 없어요. 새 팀원으로 들어오세요.' }));
+      }));
     } catch (e) {
-      $('#lobbyRoom').hidden = true;
+      showRoomList();
       toast(e.message, 'bad');
       if (/없는 방/.test(e.message)) { lobbyTab('create'); $('#newRoomId').value = roomId; }
     }
@@ -488,7 +579,7 @@
     bar.className = `me-bar c${m.color || 0}`;
     fill(bar, avatar(m, { online: true }),
       h('div', { class: 'info', title: `준비도: 쟁점 ${r.total}개 중 ${r.covered}개에 답할 수 있어요` }, h('div', { class: 'nm', text: m.name }),
-        h('div', { class: `sub${r.ready ? ' ready' : ''}`, text: r.ready ? '미니미 준비 완료' : `미니미 준비 ${r.covered}/${r.total}` })),
+        h('div', { class: `sub${r.ready ? ' ready' : ''}`, text: r.ready ? '준비 완료' : `준비 ${r.covered}/${r.total}` })),
       h('button', { class: 'icon-btn sm prep-btn', type: 'button', title: '내 미니미 준비', 'aria-label': '내 미니미 준비', on: { click: () => panels().openPrep(S.me) } }, icon('mini')),
       h('button', { class: 'away-toggle', type: 'button', role: 'switch', 'aria-checked': String(!!m.mini_on), title: '자리를 비우면 미니미가 대신 참석해요', on: { click: () => toggleAway() } },
         '자리 비움', h('span', { class: 'switch' })));
@@ -1251,6 +1342,8 @@
     });
     document.addEventListener('minime:guide-mode', () => renderLobbyNext());
     $('#adminBtn').addEventListener('click', () => openAdmin());
+    $('#enterAsMe').addEventListener('click', () => enterAsMe());
+    $('#backToList').addEventListener('click', () => { $('#roomInput').value = ''; showRoomList(); });
     $('#tabJoin').addEventListener('click', () => lobbyTab('join'));
     $('#tabCreate').addEventListener('click', () => lobbyTab('create'));
     $('#newRoomForm').addEventListener('submit', async e => {
@@ -1261,10 +1354,10 @@
         return { title: t.trim(), options: opts ? opts.split(/[,，/]/).map(s => s.trim()).filter(Boolean) : [] };
       });
       try {
-        await api('POST', '/api/rooms', { room_id: f.room_id.value.trim(), title: f.title.value, agenda: f.agenda.value, issues, seed: f.seed_live.checked ? 'live' : false });
+        await api('POST', '/api/rooms', { room_id: f.room_id.value.trim(), title: f.title.value, agenda: f.agenda.value, issues, listed: f.listed.checked, seed: f.seed_live.checked ? 'live' : false });
         const id = f.room_id.value.trim();
         f.reset(); lobbyTab('join'); $('#roomInput').value = id; loadLobbyRoom(id);
-        toast('방을 만들었어요. 자리를 고르거나 새 팀원으로 들어오세요.');
+        toast('방을 만들었어요. 내 프로필로 들어가 보세요.');
       } catch (err) { toast(err.message, 'bad'); }
     });
 

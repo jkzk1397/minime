@@ -1011,3 +1011,50 @@ body.ob-open{overflow:hidden}
 .admin-sub{margin-top:8px;font-size:13.5px;font-weight:700;color:var(--ink-2)}
 .lobby-admin{align-self:auto;margin-left:auto}
 .admin-table th{white-space:nowrap}
+
+/* ---- 안내 창 3차: 상단 선택 칸은 줄 가운데, 도움말은 오른쪽 칸을 바꿔서, 창은 내용에 맞는 높이로 고정 ---- */
+.ob-card{height:min(536px,calc(100dvh - 40px))}
+.ob-head{height:60px;padding:0 16px 0 24px}
+.ob-head .mode-seg{align-self:center}
+.ob-foot{height:64px;padding:0 24px}
+.ob-main{padding:28px 28px 28px 32px;gap:32px}
+.ob-text .ob-help-btn{margin-top:auto}
+.ob-help-btn[aria-expanded="true"]{background:var(--sunken);color:var(--ink-2)}
+.pv-body{justify-content:center}
+.pv-help .pv-bar .ic{width:15px;height:15px;color:var(--accent)}
+.pv-help .ob-help{flex:1;display:flex;flex-direction:column;justify-content:center;gap:0;margin:0;padding:4px 16px;background:none;border-radius:0}
+.pv-help .ob-help>div{display:flex;flex-direction:column;gap:4px;padding:14px 0}
+.pv-help .ob-help>div+div{border-top:1px solid var(--line)}
+.pv-help .ob-help dt{font-size:12.5px;font-weight:700;color:var(--accent)}
+.pv-help .ob-help dd{margin:0;font-size:13.5px;line-height:1.6;color:var(--ink)}
+@media (max-width:760px){
+  .ob-card{height:calc(100dvh - 20px)}
+  .ob-head{padding:0 10px 0 14px}
+  .ob-main{padding:20px;gap:18px}
+  .ob-text .ob-help-btn{margin-top:4px}
+  .pv-body{justify-content:flex-start}
+}
+
+/* ---- 관리자 창: 도구는 같은 크기 카드로, 구역 제목과 여백은 8px 단위로 ---- */
+.modal-card.wide .modal-head{padding:24px 20px 4px 24px}
+.modal-card.wide .modal-body{padding:16px 24px 24px;gap:24px}
+.admin-sec{display:flex;flex-direction:column;gap:12px;min-width:0}
+.admin-sub{margin:0;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--ink-2)}
+.admin-count{min-width:22px;height:22px;padding:0 7px;border-radius:999px;display:inline-grid;place-items:center;background:var(--sunken);color:var(--muted);font-size:12.5px;font-weight:700}
+.admin-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.admin-tool{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-height:132px;padding:16px;border-radius:14px;text-align:left;background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line);transition:background .12s,box-shadow .12s;word-break:keep-all}
+.admin-tool:hover:not(:disabled),.admin-tool:focus-visible{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent);outline:none}
+.admin-tool:disabled{cursor:default}
+.admin-tool:disabled .admin-tool-ic,.admin-tool:disabled b{opacity:.45}
+.admin-tool-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--panel);color:var(--accent);box-shadow:var(--shadow-soft)}
+.admin-tool-ic .ic{width:18px;height:18px}
+.admin-tool-txt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.admin-tool-txt b{font-size:15px;font-weight:700;color:var(--ink)}
+.admin-tool-txt span{font-size:13.5px;line-height:1.5;color:var(--muted)}
+.admin-empty{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 16px;border-radius:14px;background:var(--panel-2);text-align:center}
+.admin-empty b{font-size:15px;color:var(--ink)}
+.admin-empty span{font-size:13.5px;color:var(--muted)}
+.admin-table{margin:0}
+.admin-actions{padding-top:16px;border-top:1px solid var(--line)}
+.admin-actions .btn{height:36px}
+@media (max-width:640px){.admin-tools{grid-template-columns:minmax(0,1fr)}.admin-tool{flex-direction:row;align-items:center;min-height:100px}}

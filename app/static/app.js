@@ -1116,19 +1116,25 @@
       h('td', { class: 'muted sm', text: ago(r.last_ts) }),
       h('td', { class: 'acts' }, act('들어가기', '', enter(r)), act('대화 초기화', 'ghost', reset(r)), act('삭제', 'danger', remove(r)))));
     const cur = !$('#lobby').hidden && !$('#lobbyRoom').hidden ? $('#lobbyRoom').dataset.room : '';
-    const tool = (ic, label, fn) => h('button', { class: 'btn', type: 'button', on: { click: fn } }, icon(ic), label);
+    const tool = (ic, label, desc, fn) => h('button', { class: 'admin-tool', type: 'button', on: { click: fn } },
+      h('span', { class: 'admin-tool-ic', 'aria-hidden': 'true' }, icon(ic)),
+      h('span', { class: 'admin-tool-txt' }, h('b', { text: label }), h('span', { text: desc })));
     openModal({ eyebrow: '관리자', title: '시연과 방 관리', wide: true, body: [
-      h('div', { class: 'admin-tools' },
-        tool('play', '예시 회의방 열기', () => { closeModal(); lobbyTab('join'); $('#roomInput').value = 'demo'; loadLobbyRoom('demo'); }),
-        tool('users', '예시 팀원이 있는 연습 방 만들기', () => { closeModal(); lobbyTab('create', { seed: true }); }),
-        cur ? tool('eye', `'${cur}' 방을 발표 화면으로 보기`, () => { closeModal(); join(cur, null, true); }) : null),
-      h('div', { class: 'admin-sub', text: `방 ${rooms.length}개` }),
-      rooms.length ? h('div', { class: 'admin-table' }, h('table', {},
-        h('thead', {}, h('tr', {}, ['방', '팀원', '상태', '마지막 활동', ''].map(t => h('th', { text: t })))),
-        h('tbody', {}, rows))) : h('p', { class: 'muted', text: '아직 만든 방이 없어요.' }),
-      h('div', { class: 'modal-actions' },
-        h('button', { class: 'btn ghost', type: 'button', on: { click: () => { tabStore.del('minime.admin'); closeModal(); } } }, '잠그기'),
+      h('section', { class: 'admin-sec' },
+        h('h4', { class: 'admin-sub', text: '시연 도구' }),
+        h('div', { class: 'admin-tools' },
+          tool('play', '예시 회의방 열기', '대화가 준비된 demo 방으로 가요.', () => { closeModal(); lobbyTab('join'); $('#roomInput').value = 'demo'; loadLobbyRoom('demo'); }),
+          tool('users', '연습 방 만들기', '예시 팀원 자료가 채워진 새 방을 만들어요.', () => { closeModal(); lobbyTab('create', { seed: true }); }),
+          tool('eye', '발표 화면으로 보기', cur ? `'${cur}' 방을 자리 없이 지켜봐요.` : '첫 화면에서 방을 먼저 찾아 주세요.', cur ? () => { closeModal(); join(cur, null, true); } : null))),
+      h('section', { class: 'admin-sec' },
+        h('h4', { class: 'admin-sub' }, '회의방', h('span', { class: 'admin-count', text: String(rooms.length) })),
+        rooms.length ? h('div', { class: 'admin-table' }, h('table', {},
+          h('thead', {}, h('tr', {}, ['방', '팀원', '상태', '마지막 활동', ''].map(t => h('th', { text: t })))),
+          h('tbody', {}, rows))) : h('div', { class: 'admin-empty' }, h('b', { text: '아직 만든 방이 없어요' }), h('span', { text: '위의 시연 도구나 첫 화면의 새 방 만들기로 시작해 보세요.' }))),
+      h('div', { class: 'modal-actions admin-actions' },
+        h('button', { class: 'btn ghost', type: 'button', on: { click: () => { tabStore.del('minime.admin'); closeModal(); } } }, icon('shield', 'xs'), '잠그기'),
         h('button', { class: 'btn', type: 'button', on: { click: () => loadAdmin(pw) } }, '새로고침'))] });
+    const off = $('.admin-tool:last-child'); if (off && !cur) off.disabled = true;
   }
 
   function openDemoPanel() {

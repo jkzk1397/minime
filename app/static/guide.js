@@ -390,9 +390,14 @@ window.MMGuide = function (ctx) {
             c.body.map(t => h('p', { text: t })),
             h('button', { class: 'ob-help-btn', type: 'button', 'aria-expanded': String(OB.help), 'aria-controls': helpId,
               on: { click: () => { OB.help = !OB.help; renderOb(); const b = OB.el.querySelector('.ob-help-btn'); if (b) b.focus({ preventScroll: true }); } } },
-              icon('help', 'xs'), OB.help ? '도움말 닫기' : '도움말 보기'),
-            OB.help ? h('dl', { class: 'ob-help', id: helpId }, c.help.map(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])) : null),
-          h('div', { class: 'ob-art' }, PREVIEWS[OB.mode][OB.i]())),
+              icon(OB.help ? 'x' : 'help', 'xs'), OB.help ? '도움말 닫기' : '도움말 보기')
+            ),
+          // 도움말은 글 칸을 늘리지 않고 오른쪽 칸을 바꿔서 보여 준다. 그래야 창 크기와 버튼 자리가 그대로다.
+          h('div', { class: 'ob-art' }, OB.help
+            ? h('div', { class: 'pv pv-help' },
+                h('div', { class: 'pv-bar' }, icon('help', 'xs'), '도움말'),
+                h('dl', { class: 'ob-help', id: helpId }, c.help.map(([k, v]) => h('div', {}, h('dt', { text: k }), h('dd', { text: v })))))
+            : PREVIEWS[OB.mode][OB.i]())),
         h('div', { class: 'ob-foot' },
           h('div', { class: 'ob-dots', role: 'group', 'aria-label': '안내 카드' }, M.cards.map((_, i) => h('button', {
             type: 'button', 'aria-selected': String(i === OB.i), 'aria-label': `${i + 1}번째 카드`,

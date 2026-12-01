@@ -1253,3 +1253,6 @@ input[type="checkbox"],input[type="radio"]{accent-color:var(--accent);width:18px
 }
 .ob-card{height:min(544px,calc(100dvh - 40px))}
 @media (max-width:760px){.ob-card{height:calc(100dvh - 20px)}}
+.quick-doc{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:12px;background:var(--ok-soft)}
+.quick-doc p{margin:0;font-size:15px;color:var(--ink);line-height:1.6}
+.quick-doc span{font-size:13px;color:var(--muted)}

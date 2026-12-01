@@ -671,7 +671,17 @@ window.MMPanels = function (ctx) {
     const prev = {};
     (d.stances || []).filter(x => x.status === 'confirmed' && x.origin === 'quick').forEach(x => { prev[x.issue_id] = x; });
     const states = [];
+    const fromDocs = {};
+    if (simple) (d.stances || []).filter(x => x.status === 'confirmed' && x.origin !== 'quick').forEach(x => { if (!fromDocs[x.issue_id]) fromDocs[x.issue_id] = x; });
     const rows = issues.map(issue => {
+      const doc = fromDocs[issue.id];
+      if (doc && !prev[issue.id]) {               // 자료에서 확인한 입장이 있으면 그 문장을 그대로 보여 준다
+        states.push({ read: () => ({ issue_id: issue.id, choice: '', reason: '', red_line: '', clear: false }) });
+        return h('div', { class: 'quick-row' },
+          h('div', { class: 'quick-title' }, h('b', { text: issue.title }), tag('확인됨', 'ok')),
+          h('div', { class: 'quick-doc' }, h('p', { text: doc.claim }),
+            (doc.sources || []).length ? h('span', { text: `출처: ${doc.sources.join(', ')}` }) : null));
+      }
       const old = prev[issue.id];
       const opts = (issue.options || []).map(o => o.label);
       const anyOld = old && /어느 쪽이든 괜찮아요/.test(old.claim);

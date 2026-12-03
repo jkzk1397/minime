@@ -647,15 +647,34 @@ window.MMPanels = function (ctx) {
     if (exBtn) exBtn.addEventListener('click', () => addExample(exBtn));
     const quick = prepQuick(d, { simple: true });
     const detail = method => () => { S.prep.simple = false; S.prep.tab = 1; if (method) S.prep.method = method; renderPrep(); };
+    // 메모 붙여넣기: 적어 둔 메모가 있으면 한 번에 넣는다. 찾은 입장은 카드로 보여 주고, 틀리면 자세히 준비하기에서 고친다.
+    const memo = h('textarea', { rows: 4, maxlength: 6000, placeholder: '회의 전에 적어 둔 메모를 붙여 넣어 주세요. 쟁점마다 내 입장을 찾아 카드로 정리해요.', 'aria-label': '내 메모' });
+    const memoBtn = h('button', { class: 'btn primary', type: 'button' }, icon('doc', 'xs'), '메모 넣기');
+    memoBtn.addEventListener('click', () => {
+      const text = memo.value.trim();
+      if (!text) { toast('메모를 먼저 붙여 넣어 주세요.'); memo.focus(); return; }
+      run(memoBtn, '읽는 중…', async () => {
+        await prepApi('POST', '/reports', { title: '내 메모', text });
+        const fresh = await api('GET', memberUrl(S.prep.uid));
+        const found = (fresh.stances || []).filter(x => x.status === 'candidate');
+        for (const s of found) await prepApi('POST', `/stances/${s.id}/confirm`, { ok: true });
+        toast(found.length ? `메모에서 입장 ${found.length}개를 찾았어요. 틀린 건 자세히 준비하기에서 고칠 수 있어요.` : '메모는 넣었지만 쟁점에 맞는 입장은 찾지 못했어요. 아래에서 직접 골라 주세요.');
+        await refreshPrep();
+      });
+    });
+    const memoBox = docs ? null : h('div', { class: 'simple-memo' },
+      h('b', { text: '적어 둔 메모가 있나요?' }), memo,
+      h('div', { class: 'simple-memo-row' }, h('span', { text: '없으면 아래에서 쟁점마다 직접 골라도 돼요.' }), exBtn, memoBtn));
     return [
       h('div', { class: 'simple-head' },
         h('b', { text: r.ready ? '미니미가 준비됐어요' : '쟁점마다 내 생각만 골라 주세요' }),
         h('span', { text: r.ready ? `쟁점 ${r.total}개 중 ${r.covered}개에 답할 수 있어요. 자리 비움을 켜면 미니미가 대신 참석해요.` : '고른 그대로 미니미가 전해요. 모르는 쟁점은 비워 두면 질문으로 남겨요.' })),
+      memoBox,
       (q => q.rows || q)(quick),
       h('div', { class: 'simple-doc' },
-        h('div', { class: 'grow' }, h('b', { text: docs ? `올린 자료 ${docs}개` : '자료가 있나요? (선택)' }),
+        h('div', { class: 'grow' }, h('b', { text: docs ? `올린 자료 ${docs}개` : '파일로 된 자료가 있나요? (선택)' }),
           h('span', { text: '자료를 올리면 미니미가 원문을 근거로 보여 줘요.' })),
-        exBtn, h('button', { class: 'btn', type: 'button', on: { click: detail('docs') } }, icon('upload', 'xs'), '자료 올리기')),
+        h('button', { class: 'btn', type: 'button', on: { click: detail('docs') } }, icon('upload', 'xs'), '자료 올리기')),
       quick.actions || null,
       h('button', { class: 'text-btn prep-switch', type: 'button', on: { click: detail(null) } }, '프로필, 인터뷰까지 자세히 준비하기'),
     ];

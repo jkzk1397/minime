@@ -518,7 +518,7 @@ details.more{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line-2)}
 /* ---------------------------------------------------------------- 모달 · 시트 */
 .modal,.sheet{position:fixed;inset:0;z-index:80;display:grid}
 .modal{z-index:85;place-items:center;padding:16px}
-.modal-scrim{position:absolute;inset:0;background:var(--scrim);backdrop-filter:blur(3px)}
+.modal-scrim{position:absolute;inset:0;background:var(--scrim)}
 .modal-card,.sheet-card{min-width:0;max-width:100%}
 .modal-card{position:relative;width:min(540px,100%);max-height:min(88dvh,820px);background:var(--panel);border-radius:20px;box-shadow:var(--shadow-float);
   display:flex;flex-direction:column;overflow:hidden;animation:pop .18s ease-out}
@@ -777,7 +777,7 @@ details.more{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line-2)}
 /* ---------------------------------------------------------------- 대화: 전달 메모 · 본인 확인 · 이견 */
 .chip-tag.ok{background:var(--ok-soft);color:var(--ok)}
 .chip-tag.bad{background:var(--bad-soft);color:var(--bad)}
-.row.mini.memo .bubble{background:var(--panel);border-style:solid;border-left:4px solid var(--c)}
+.row.mini.memo .bubble{background:var(--panel);border-style:solid;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent)}
 .row.mini.fixed .bubble{opacity:.72}
 .fix-note{font-size:14px;color:var(--bad);padding:6px 10px;border-radius:8px;background:var(--bad-soft);line-height:1.5}
 .fix-note b{font-weight:700}
@@ -1189,7 +1189,7 @@ body{font-size:15px;line-height:1.6}
 .swap-link i:nth-child(2){animation-delay:.44s}
 .swap-link i:nth-child(3){animation-delay:.58s}
 .swap-fx.to-mini .person,.swap-fx.to-me .mini{animation:swapLeave .5s .3s both}
-.swap-fx.to-mini .mini,.swap-fx.to-me .person{animation:swapArrive .55s .78s cubic-bezier(.2,.9,.3,1.25) both}
+.swap-fx.to-mini .mini,.swap-fx.to-me .person{animation:swapArrive .55s .78s cubic-bezier(.2,.8,.2,1) both}
 .swap-fx.to-mini .mini em{color:var(--accent)}
 .swap-ring{position:absolute;left:16px;top:0;width:76px;height:76px;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:swapRing .9s 1.15s ease-out both}
 .swap-fx.to-me .swap-ring{display:none}
@@ -1304,3 +1304,7 @@ details.more{border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 
 /* 제목 위 작은 머리말은 쓰지 않는다 (제목 하나로 충분) */
 #modalEyebrow,#sheetEyebrow{display:none}
+
+/* 손끝 반응과 숫자 자리 맞춤 */
+button,a,[role="radio"],input[type="checkbox"]{touch-action:manipulation}
+time,.count,.ready-chip,.meta-count{font-variant-numeric:tabular-nums}

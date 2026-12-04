@@ -1,4 +1,4 @@
-/* MINIME 패널 — 미니미의 머릿속 · 내 미니미 준비 · 내가 빠진 사이 · 팀원 초대 · 안건 편집.
+/* MINIME 패널 — 미니미의 머릿속, 내 미니미 준비, 내가 빠진 사이, 팀원 초대, 안건 편집.
    app.js보다 먼저 로드되고, app.js가 시작할 때 window.MMPanels(ctx)를 한 번 부른다.
    사용자 입력은 모두 textContent로만 넣는다 (초대 QR SVG만 서버가 만든 것을 그대로 넣는다). */
 'use strict';
@@ -82,7 +82,7 @@ window.MMPanels = function (ctx) {
         trig ? [h('b', { text: `${nameOf(trig.user_id)}:` }), ` ${trig.text}`] : h('span', { class: 'muted', text: '이전 발언에 대한 판단' }),
         g.msg_position ? h('span', { class: 'muted', text: ` (${g.msg_position} 쪽)` }) : null),
       h('div', { class: 'brain-meta' },
-        !g.source || g.source === 'rule' ? tag('규칙으로 판단', '') : tag(`모델 판단 · ${engineLabel(g.source)}`, 'info'),
+        !g.source || g.source === 'rule' ? tag('규칙으로 판단', '') : tag(`모델 판단, ${engineLabel(g.source)}`, 'info'),
         tag(zoneLabel, zoneKind),
         backToLatest()));
 
@@ -98,7 +98,7 @@ window.MMPanels = function (ctx) {
 
     const cands = (g.candidates || []).map(c => {
       const mem = S.byId[c.uid] || { name: c.name || '?', color: 0 };
-      const note = [c.position, c.called ? '호출됨' : null, c.excluded].filter(Boolean).join(' · ');
+      const note = [c.position, c.called ? '호출됨' : null, c.excluded].filter(Boolean).join(', ');
       return h('div', { class: `cand${chosen.has(c.uid) ? ' chosen' : ''} c${mem.color || 0}` },
         h('div', { class: 'cand-head' },
           avatar(mem, { mini: true, size: 'sm' }),
@@ -114,7 +114,7 @@ window.MMPanels = function (ctx) {
     });
 
     fill(box, quote, verdicts, cands,
-      h('div', { class: 'formula', text: `U = 관련도 × 근거 × 새로움 × 입장 차이 − 끼어들기 · 말하기 ≥ ${hi} · 침묵 ≤ ${lo} · 근거 < ${evMin}면 침묵` }));
+      h('div', { class: 'formula', text: `U = 관련도 × 근거 × 새로움 × 입장 차이 − 끼어들기, 말하기 ≥ ${hi}, 침묵 ≤ ${lo}, 근거 < ${evMin}면 침묵` }));
   }
 
   function highlight(text, words) {
@@ -152,14 +152,14 @@ window.MMPanels = function (ctx) {
       h('div', {},
         h('div', { class: 'brain-quote' }, h('b', { text: `${mem.name}의 미니미` }), '가 찾은 근거'),
         h('div', { class: 'brain-meta' },
-          tag(enough ? '근거 충분' : '근거 부족 · 침묵', enough ? 'ok' : 'warn'),
-          h('span', { class: 'muted sm', text: `최고 ${fx(c.ev)} · 기준 ${thr}` }),
+          tag(enough ? '근거 충분' : '근거 부족, 침묵', enough ? 'ok' : 'warn'),
+          h('span', { class: 'muted sm', text: `최고 ${fx(c.ev)}, 기준 ${thr}` }),
           backToLatest())),
       ev.length ? ev.map(e => h('div', { class: 'passage' },
         h('div', { class: 'lab' }, icon('doc', 'xs'), h('span', { class: 'grow', text: e.label }), tag(SRC_KO[e.kind] || e.kind || '자료', 'plain')),
         highlight(e.text, e.matched || []),
         factor('근거 점수', e.strength, { marks: [thr] }),
-        h('div', { class: 'muted sm', text: `BM25 ${fx(e.bm25)} · 벡터 ${fx(e.cos)} · 핵심어 ${Math.round((Number(e.coverage) || 0) * 100)}%` })))
+        h('div', { class: 'muted sm', text: `BM25 ${fx(e.bm25)}, 벡터 ${fx(e.cos)}, 핵심어 ${Math.round((Number(e.coverage) || 0) * 100)}%` })))
         : h('p', { class: 'brain-empty', text: '관련 문단을 찾지 못했어요.' }),
       h('div', { class: 'formula', text: '근거 점수 = 0.55 × 핵심어 일치(IDF 가중) + 0.45 × 벡터 유사도' }));
   }
@@ -203,7 +203,7 @@ window.MMPanels = function (ctx) {
           style: `fill:${over ? 'var(--bad)' : 'var(--ink)'};stroke:var(--panel);stroke-width:1.5`,
         });
         const msg = (S.messages || []).find(m => m.id === p.msg_id);
-        dot.append(svgEl('title', {}, `${p.who || ''}: ${msg ? msg.text.slice(0, 40) : ''} · 거리 ${fx(p.distance)}`));
+        dot.append(svgEl('title', {}, `${p.who || ''}: ${msg ? msg.text.slice(0, 40) : ''}, 거리 ${fx(p.distance)}`));
       });
     } else {
       add('text', { x: (P.l + W - P.r) / 2, y: H / 2, 'text-anchor': 'middle' }, '발언이 오면 그려져요');
@@ -252,12 +252,12 @@ window.MMPanels = function (ctx) {
       h('span', { class: 'desc', text: '모델이 없어도 규칙만으로 회의가 이어져요' })),
     h('span', { class: 'switch' }));
 
-    const lanes = [['빠른 레인', '개입 판단', st.fast || 'rule', 'fast'], ['생각 레인', '발언 · 검증 · 회의록', st.slow || 'rule', 'slow']];
+    const lanes = [['빠른 레인', '개입 판단', st.fast || 'rule', 'fast'], ['생각 레인', '발언, 검증, 회의록', st.slow || 'rule', 'slow']];
     const laneEls = lanes.map(([name, job, label, lane]) => {
       const eng = (st.engines || []).find(e => label.startsWith(e.name));
       const l = eng && eng.lanes && eng.lanes[lane];
       return h('div', { class: 'lane' },
-        h('div', { class: 'lane-head' }, h('span', {}, name, h('span', { class: 'muted sm', style: 'font-weight:400', text: ` · ${job}` })),
+        h('div', { class: 'lane-head' }, h('span', {}, name, h('span', { class: 'muted sm', style: 'font-weight:400', text: `, ${job}` })),
           tag(engineLabel(label), label === 'rule' ? 'warn' : 'ok')),
         l ? h('dl', { class: 'kv' },
           h('dt', { text: '지연 p50 / p95' }), h('dd', { text: `${l.p50 ?? '-'}s / ${l.p95 ?? '-'}s` }),
@@ -276,19 +276,19 @@ window.MMPanels = function (ctx) {
         h('div', { class: 'lane-head' }, h('span', { text: ENGINE_KO[e.name] || e.name }), tag(sl, sk)),
         e.reason ? h('div', { class: 'muted sm', text: e.reason }) : null,
         Object.entries(e.lanes || {}).filter(([, l]) => l.breaker_open || l.last_error).map(([lane, l]) =>
-          h('div', { class: 'sm', style: 'color:var(--bad)', text: `${LANE_KO[lane] || lane}: ${l.breaker_open ? '잠시 차단됨 · ' : ''}${l.last_error || ''}` })));
+          h('div', { class: 'sm', style: 'color:var(--bad)', text: `${LANE_KO[lane] || lane}: ${l.breaker_open ? '잠시 차단됨, ' : ''}${l.last_error || ''}` })));
     });
 
     const tr = st.trace || [];
     const vf = st.verifier || {};
-    const vfLabel = vf.method === 'nli' ? 'NLI · mDeBERTa' : vf.method === 'off' ? '끔' : vf.nli === 'loading' ? '핵심어 (NLI 준비 중)' : '핵심어';
+    const vfLabel = vf.method === 'nli' ? 'NLI, mDeBERTa' : vf.method === 'off' ? '끔' : vf.nli === 'loading' ? '핵심어 (NLI 준비 중)' : '핵심어';
     const verifierEl = h('div', { class: 'lane' },
       h('div', { class: 'lane-head' }, h('span', { text: '근거 검증' }), tag(vfLabel, vf.method === 'nli' ? 'ok' : '')),
       h('div', { class: 'muted sm', text: vf.method === 'nli'
         ? `미니미 문장의 사실 부분을 인용 문단이 함의하는지 따로 판정해요. 함의 확률 ${vf.threshold ?? 0.5} 미만이면 지워요.`
         : '인용 문단과 핵심어가 겹치는지로 검사해요. NLI 모델을 설치하면 더 엄격해져요 (requirements-ml.txt).' }));
     fill(box, sw, laneEls, embedEl, verifierEl,
-      h('div', { class: 'section-title', text: `연결 순서 · ${order.join(' → ')}` }),
+      h('div', { class: 'section-title', text: `연결 순서, ${order.join(' → ')}` }),
       engines,
       tr.length ? h('details', { class: 'tip' }, h('summary', { text: `최근 호출 ${tr.length}건` }),
         h('div', { class: 'trace' }, tr.slice().reverse().map(t => h('div', {},
@@ -309,7 +309,7 @@ window.MMPanels = function (ctx) {
     const isPreview = preview != null ? preview : uid !== S.me;
     S.prep = { uid, tab: tab ?? (S.prep && S.prep.uid === uid ? S.prep.tab : 0), data: null, preview: isPreview, tabAsked: tab != null && tab !== 1 };
     const m = S.byId[uid];
-    openSheet(isPreview ? '화면 미리보기' : (m ? [m.name, m.role].filter(Boolean).join(' · ') : '내 미니미'),
+    openSheet(isPreview ? '화면 미리보기' : (m ? [m.name, m.role].filter(Boolean).join(', ') : '내 미니미'),
       isPreview ? `${m ? m.name : ''} 님의 미니미 준비` : '내 미니미 준비');
     fill($('#sheetBody'), h('p', { class: 'muted sm', style: 'padding:24px 0', text: '불러오는 중…' }));
     await refreshPrep();
@@ -358,7 +358,7 @@ window.MMPanels = function (ctx) {
     const body = [prepProfile, prepSources, prepInterview, prepStances, prepReady][tab](d);
     const root = $('#sheetBody');
     fill(root,
-      P.preview ? h('div', { class: 'preview-note' }, icon('eye', 'xs'), `${d.name} 님 화면 미리보기 · 읽기 전용`) : null,
+      P.preview ? h('div', { class: 'preview-note' }, icon('eye', 'xs'), `${d.name} 님 화면 미리보기, 읽기 전용`) : null,
       P.preview ? null : h('button', { class: 'text-btn prep-switch', type: 'button', on: { click: () => { P.simple = true; renderPrep(); } } }, '간단히 준비하기로 돌아가기'),
       stepper,
       h('div', { class: 'prep-sec' }, body));
@@ -481,7 +481,7 @@ window.MMPanels = function (ctx) {
     return [
       h('div', { class: 'extract-head' }, icon('doc'), h('div', { class: 'grow' },
         h('b', { text: '꺼낸 글 확인' }),
-        h('div', { class: 'muted sm', text: [FILE_KO[x.source] || x.source, `문단 ${x.paragraphs}개`, `${(x.chars || 0).toLocaleString()}자`, x.pages ? `${x.pages.length}쪽` : ''].filter(Boolean).join(' · ') }))),
+        h('div', { class: 'muted sm', text: [FILE_KO[x.source] || x.source, `문단 ${x.paragraphs}개`, `${(x.chars || 0).toLocaleString()}자`, x.pages ? `${x.pages.length}쪽` : ''].filter(Boolean).join(', ') }))),
       (x.warnings || []).length ? h('ul', { class: 'warn-list' }, x.warnings.map(w => h('li', {}, icon('alert', 'xs'), h('span', { text: w })))) : null,
       h('p', { class: 'muted sm', style: 'margin:0', text: '숫자와 내 입장이 맞게 들어갔는지 보고, 틀린 곳은 고쳐 주세요.' }),
       h('label', { class: 'field' }, h('span', { text: '제목' }), title),
@@ -524,7 +524,7 @@ window.MMPanels = function (ctx) {
     const pick = h('button', { class: 'link', type: 'button', on: { click: () => file.click() } }, '파일 고르기');
     const drop = h('div', { class: 'dropzone' },
       h('div', { class: 'hrow', style: 'justify-content:center;gap:6px' }, icon('upload', 'xs'), '파일을 끌어다 놓거나', pick),
-      h('div', { class: 'sm', style: 'margin-top:4px;color:var(--faint)', text: 'txt · md · docx · pdf · pptx · hwpx' }));
+      h('div', { class: 'sm', style: 'margin-top:4px;color:var(--faint)', text: 'txt, md, docx, pdf, pptx, hwpx' }));
     const upload = async f => {
       if (!f || !S.prep || S.prep.preview) return;
       const fd = new FormData(); fd.append('file', f);
@@ -559,7 +559,7 @@ window.MMPanels = function (ctx) {
       reports.length ? h('div', { class: 'section-title', text: `올린 보고서 ${reports.length}개` }) : null,
       reports.map(rep => h('div', { class: 'report' },
         h('div', { class: 'report-head' }, icon('doc', 'xs'), h('span', { class: 't', text: rep.title }),
-          h('span', { class: 'muted sm', style: 'font-weight:400', text: [FILE_KO[rep.source] || '', `${(rep.paragraphs || []).length}문단`].filter(Boolean).join(' · ') }),
+          h('span', { class: 'muted sm', style: 'font-weight:400', text: [FILE_KO[rep.source] || '', `${(rep.paragraphs || []).length}문단`].filter(Boolean).join(', ') }),
           h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': '보고서 삭제', title: '삭제', on: { click: removeReport(rep) } }, icon('trash'))),
         // 라벨('보고서2 3문단')이 기본 56px 칸보다 길어서, 목록 전체를 한 격자로 맞춰 라벨 폭을 통일한다
         h('ol', { style: 'display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 10px' },
@@ -849,7 +849,7 @@ window.MMPanels = function (ctx) {
       h('div', { class: 'section-title', text: '대화에서 내 이름' }),
       list,
       h('div', { class: 'privacy-note' }, icon('shield', 'xs'),
-        h('span', { text: C.me ? `내 말 ${mine.length}줄만 보내요 · 다른 사람 말 ${others}줄은 버려요` : '내 이름을 고르면 내 말만 골라내요' })),
+        h('span', { text: C.me ? `내 말 ${mine.length}줄만 보내요, 다른 사람 말 ${others}줄은 버려요` : '내 이름을 고르면 내 말만 골라내요' })),
       mine.length ? h('ol', { class: 'chat-sample' }, mine.slice(-3).map(x => h('li', {}, x.when ? h('time', { text: x.when }) : null, h('span', { text: x.text })))) : null,
       h('div', { class: 'hrow', style: 'justify-content:flex-end' },
         h('button', { class: 'btn ghost', type: 'button', on: { click: () => { P.chat = null; renderPrep(); } } }, '다시 고르기'), send),
@@ -881,7 +881,7 @@ window.MMPanels = function (ctx) {
       h('div', { class: 'hrow', style: 'align-items:flex-end' }, h('label', { class: 'field grow', style: 'min-width:200px' }, h('span', { text: '언제' }), sel), add),
       memos.length ? h('div', { class: 'section-title', text: `남긴 메모 ${memos.length}개` }) : null,
       memos.map(st => h('div', { class: 'memo-item' }, icon('note', 'xs'),
-        h('div', { class: 'grow' }, h('div', { text: st.claim }), h('div', { class: 'muted sm', text: `${st.label || '메모'} · ${title(st.issue_id)}${statusLabels[st.delivery_status] ? ' · ' + statusLabels[st.delivery_status] : ''}` })),
+        h('div', { class: 'grow' }, h('div', { text: st.claim }), h('div', { class: 'muted sm', text: `${st.label || '메모'}, ${title(st.issue_id)}${statusLabels[st.delivery_status] ? ', ' + statusLabels[st.delivery_status] : ''}` })),
         h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': '메모 삭제', title: '삭제', on: { click: remove(st) } }, icon('trash')))),
     ];
   }
@@ -1029,7 +1029,7 @@ window.MMPanels = function (ctx) {
     });
     const card = s => {
       const [sl, sk] = STANCE_STATE[s.status] || [s.status, ''];
-      const sub = [s.label, s.position, ORIGIN_KO[s.origin] || s.origin, s.priority === 1 ? '우선순위 높음' : null].filter(Boolean).join(' · ');
+      const sub = [s.label, s.position, ORIGIN_KO[s.origin] || s.origin, s.priority === 1 ? '우선순위 높음' : null].filter(Boolean).join(', ');
       return h('div', { class: `stance ${s.status || ''}` },
         h('div', { class: 'stance-top' }, tag(sl, sk), sub ? h('span', { text: sub }) : null),
         h('div', { class: 'claim-t', text: s.claim }),
@@ -1044,7 +1044,7 @@ window.MMPanels = function (ctx) {
     return [
       lead('미니미는 확인된 입장 카드와 보고서에 있는 말만 해요.'),
       tip('입장 카드란?', bullets([
-        '주장 · 근거 · 판단 기준 · 양보할 수 없는 조건 · 모르는 부분을 한 장에 정리한 거예요.',
+        '주장, 근거, 판단 기준, 양보할 수 없는 조건, 모르는 부분을 한 장에 정리한 거예요.',
         '같은 쟁점에서 다른 선택지를 확인하면 예전 카드는 자동으로 바뀌어요.'])),
       groups.map(g => {
         const list = visible.filter(s => (s.issue_id || '') === g.id);
@@ -1125,7 +1125,7 @@ window.MMPanels = function (ctx) {
     inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) submit(); });
     return h('div', { class: 'qa' },
       h('div', { class: 'hrow' }, tag(q.reason, q.reason === '약속 필요' ? 'warn' : 'info'),
-        h('span', { class: 'muted sm', text: `${nameOf(q.asked_by)} 님이 물음 · ${fmtTime(q.ts)}` })),
+        h('span', { class: 'muted sm', text: `${nameOf(q.asked_by)} 님이 물음, ${fmtTime(q.ts)}` })),
       h('div', { class: 'q', text: q.text }),
       h('div', { class: 'row-form' }, inp, go),
       h('label', { class: 'check sm' }, share, '답을 회의방에도 올리기'));
@@ -1147,7 +1147,7 @@ window.MMPanels = function (ctx) {
     const rv = reviewOf(x);
     if (rv) {
       return h('div', { class: `review-done ${rv.status}` }, icon(rv.status === 'ok' ? 'check' : 'edit', 'xs'),
-        h('span', { text: rv.status === 'ok' ? '맞다고 확인했어요' : `바로잡았어요${rv.note ? ` · ${rv.note}` : ''}` }));
+        h('span', { text: rv.status === 'ok' ? '맞다고 확인했어요' : `바로잡았어요${rv.note ? `, ${rv.note}` : ''}` }));
     }
     if (preview || x.abstain) return null;
     const box = h('div', { class: 'review-box' });
@@ -1204,7 +1204,7 @@ window.MMPanels = function (ctx) {
     const reviewed = minis.filter(x => !x.abstain && reviewOf(x)).length;
     const toReview = minis.filter(x => !x.abstain).length;
     const body = [
-      preview ? h('div', { class: 'preview-note' }, icon('eye', 'xs'), `${m.name} 님 화면 미리보기 · 읽기 전용`) : null,
+      preview ? h('div', { class: 'preview-note' }, icon('eye', 'xs'), `${m.name} 님 화면 미리보기, 읽기 전용`) : null,
       h('div', { class: 'digest-top' }, h('p', { class: 'digest-sum', text: d.summary || '' }), speakBtn(spoken, '음성 브리핑')),
       h('div', { class: 'stats' },
         stat('대화', d.count || 0), stat('미니미 발언', minis.length), toReview ? stat('내가 확인', `${reviewed}/${toReview}`) : null,
@@ -1214,11 +1214,11 @@ window.MMPanels = function (ctx) {
       decisions.length ? section('확인이 필요한 보류 결정', decisions.map(x => {
         const [l, c] = DSTATUS[x.status] || ['', ''];
         const resp = (x.responses || {})[uid];
-        const sub = [x.issue_title, x.by_name ? `${x.by_name} 님 발언` : ''].filter(Boolean).join(' · ');
+        const sub = [x.issue_title, x.by_name ? `${x.by_name} 님 발언` : ''].filter(Boolean).join(', ');
         return h('div', { class: 'qa' },
           h('div', { class: 'hrow', style: 'align-items:flex-start;flex-wrap:nowrap' }, h('b', { class: 'grow', text: x.text }), l ? tag(l, c) : null),
           sub ? h('div', { class: 'muted sm', text: sub }) : null,
-          resp ? h('div', { class: 'note-line' }, h('b', { text: resp.action === 'approve' ? '승인했어요' : '이의를 달았어요' }), resp.note ? ` · ${resp.note}` : '')
+          resp ? h('div', { class: 'note-line' }, h('b', { text: resp.action === 'approve' ? '승인했어요' : '이의를 달았어요' }), resp.note ? `, ${resp.note}` : '')
             : (preview ? h('div', { class: 'muted sm', text: '확인 대기 중' }) : decideForm(x)));
       })) : null,
       qs.length ? section('미니미가 남긴 질문', qs.map(q => {
@@ -1308,7 +1308,7 @@ window.MMPanels = function (ctx) {
       eyebrow: '안건', title: '안건과 쟁점',
       body: [
         h('label', { class: 'field' }, h('span', { text: '오늘 안건' }), title),
-        h('label', { class: 'field' }, fieldHead('쟁점', "한 줄에 하나 · 선택지는 '쟁점: A안, B안'"), ta),
+        h('label', { class: 'field' }, fieldHead('쟁점', "한 줄에 하나, 선택지는 '쟁점: A안, B안'"), ta),
         h('p', { class: 'muted sm', style: 'margin:0', text: '쟁점을 바꾸면 모두의 준비도가 다시 계산돼요.' }),
         h('div', { class: 'modal-actions' }, h('button', { class: 'btn', type: 'button', on: { click: () => closeModal() } }, '취소'), save),
       ],

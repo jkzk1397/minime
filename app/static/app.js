@@ -1,4 +1,4 @@
-/* MINIME 클라이언트 (코어) — 로비 · 연결 · 회의방(사이드바·헤더·대화·입력) · 시연 가이드.
+/* MINIME 클라이언트 (코어) — 로비, 연결, 회의방(사이드바·헤더·대화·입력), 시연 가이드.
    머릿속 패널·준비 시트·내가 빠진 사이·초대·안건 편집은 panels.js (window.MMPanels)에 있다.
    사용자 입력은 모두 textContent로만 넣는다(XSS 방지). */
 'use strict';
@@ -134,7 +134,7 @@
     }
     return P;
   }
-  let G = null;   // guide.js: 온보딩 카드 · 개인정보 동의
+  let G = null;   // guide.js: 온보딩 카드, 개인정보 동의
   function guide() {
     if (!G) G = window.MMGuide({ $, h, fill, icon, toast, api, openModal, closeModal, store });
     return G;
@@ -382,7 +382,7 @@
         return h('button', { class: `seat c${m.color || 0}`, type: 'button', on: { click: () => pickSeat(roomId, m) } },
           avatar(m, { size: 'lg', online: m.online }),
           h('div', { class: 'grow' }, h('div', { class: 'nm', text: m.name }),
-            h('div', { class: 'rl', text: m.online ? `${m.role || '역할 미정'} · 접속 중` : `${m.role || '역할 미정'} · 준비 ${r.covered}/${r.total}` })));
+            h('div', { class: 'rl', text: m.online ? `${m.role || '역할 미정'}, 접속 중` : `${m.role || '역할 미정'}, 준비 ${r.covered}/${r.total}` })));
       }));
     } catch (e) {
       showRoomList();
@@ -398,7 +398,7 @@
       body: '같은 사람이 다른 기기로 들어오는 경우에만 계속하세요.', ok: '들어가기', onOk: () => enter(roomId, m.user_id, () => afterSeat(m.user_id, m)),
     });
   }
-  // 자리에 앉기 전에 개인정보 수집·이용 동의를 받는다 (항목별 · 기본값 해제). 거부하면 관전으로만 볼 수 있다.
+  // 자리에 앉기 전에 개인정보 수집·이용 동의를 받는다 (항목별, 기본값 해제). 거부하면 관전으로만 볼 수 있다.
   async function enter(roomId, uid, after) {
     const r = await guide().ensureConsent(roomId, uid);
     if (r === 'ok') { join(roomId, uid, false); if (after) after(); }
@@ -407,7 +407,7 @@
     else showLobby(roomId);
   }
 
-  // ================================================================ 입장 · 연결
+  // ================================================================ 입장, 연결
   function join(roomId, uid, observer) {
     S.roomId = roomId; S.me = observer ? null : uid; S.observer = !!observer;
     S.messages = []; S.msgEls.clear(); S.gateByMsg.clear(); S.gate = null; S.selGate = null; S.drift = [];
@@ -515,17 +515,16 @@
   // ---- 자리 바뀜 연출: 누가 자리 비움을 켜면 그 사람 캐릭터가 뒤집히며 미니미로 바뀐다 (돌아오면 반대로)
   function swapFx(m, on) {
     document.querySelectorAll('.swap-fx').forEach(x => x.remove());
+    // 자리 넘겨주기: 사람 자리가 흐려지고 점 세 개를 건너 미니미가 들어온다 (돌아올 때는 반대로)
     const el = h('div', { class: `swap-fx ${on ? 'to-mini' : 'to-me'} c${m.color || 0}`, role: 'status' },
       h('div', { class: 'swap-card' },
-        h('div', { class: 'swap-stage' },
-          h('span', { class: 'swap-ring' }), h('span', { class: 'swap-ring r2' }),
-          Array.from({ length: 10 }, (_, i) => h('i', { class: 'swap-spark', style: `--a:${i * 36}deg;--d:${(i % 3) * 60}ms` })),
-          h('div', { class: 'swap-flip' },
-            h('div', { class: 'face front' }, avatar(m, { size: 'fill' })),
-            h('div', { class: 'face back' }, h('img', { src: '/static/brand/icon-512.png', alt: '' })))),
+        h('div', { class: 'swap-row' },
+          h('div', { class: 'swap-seat person' }, avatar(m, { size: 'fill' }), h('em', { text: m.name })),
+          h('div', { class: 'swap-link' }, h('i'), h('i'), h('i')),
+          h('div', { class: 'swap-seat mini' }, h('img', { src: '/static/brand/icon-512.png', alt: '' }), h('em', { text: `${m.name} 미니미` }), h('span', { class: 'swap-ring' }))),
         h('b', { text: on ? `${m.name} 님 대신 미니미가 참석해요` : `${m.name} 님이 돌아왔어요` }),
         h('span', { text: on ? '본인이 확인한 입장만 출처와 함께 말해요' : '미니미가 한 말과 보류된 결정을 직접 확인해요' })));
-    const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 320); };
+    const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
     el.addEventListener('click', close);
     document.body.append(el);
     setTimeout(close, 2600);
@@ -547,12 +546,12 @@
     if (!S.messages.length) renderFeed();
   }
 
-  // ================================================================ 사이드바 · 헤더
+  // ================================================================ 사이드바, 헤더
   let timerT = null;
   function renderRoom() {
     const r = S.room;
     if (!r) return;
-    document.title = `${r.title || r.room_id} · MINIME`;
+    document.title = `${r.title || r.room_id} - MINIME`;
     $('#roomMark').textContent = (r.title || r.room_id || 'M').trim().slice(0, 1);
     $('#roomTitle').textContent = r.title || r.room_id;
     $('#agendaTitle').textContent = r.agenda || '안건을 정해 주세요';
@@ -586,7 +585,7 @@
     fill($('#issueList'), issues.length ? issues.map((it, i) => h('li', { class: `issue${it.id === S.room.current_issue ? ' current' : ''}`, 'data-status': it.status || 'open', title: (ISTATUS[it.status] || [''])[0] },
       h('span', { class: 'num' }, it.status === 'decided' ? icon('check', 'xs') : String(i + 1)),
       h('span', { class: 't', text: it.title }),
-      it.options && it.options.length ? h('span', { class: 's', text: it.options.map(o => o.label).join(' · ') }) : null))
+      it.options && it.options.length ? h('span', { class: 's', text: it.options.map(o => o.label).join(', ') }) : null))
       : h('li', { class: 'empty', text: '쟁점을 추가해 주세요' }));
   }
   function renderDecisions() {
@@ -667,7 +666,7 @@
       fill(feed, h('div', { class: 'feed-empty' }, h('img', { class: 'brand-icon', src: '/static/brand/apple-touch-icon.png', alt: '' }),
         h('h3', { text: '회의를 시작해 보세요' }),
         m && !S.observer ? h('ol', { class: 'start-steps' },
-          step(r.total > 0 && r.covered === r.total, '내 미니미 준비', r.total ? `쟁점 ${r.covered}/${r.total} 준비됨 · 1분이면 돼요` : '안건과 쟁점을 먼저 정해 주세요',
+          step(r.total > 0 && r.covered === r.total, '내 미니미 준비', r.total ? `쟁점 ${r.covered}/${r.total} 준비됨, 1분이면 돼요` : '안건과 쟁점을 먼저 정해 주세요',
             h('button', { class: 'btn xs', type: 'button', on: { click: () => panels().openPrep(S.me, { tab: 1 }) } }, '준비하기')),
           step(!!m.mini_on, '못 오는 날엔 자리 비움', '미니미가 대신 참석해요', null),
           step(false, '첫 메시지로 회의 시작', '안건 이야기를 꺼내 보세요', null))
@@ -729,7 +728,7 @@
     const cont = grouped(m, prev);
     const canAct = !S.observer && S.me && !(me() && me().mini_on);
     const acts = canAct ? h('div', { class: 'hover-actions' },
-      h('button', { type: 'button', title: '내 미니미가 근거 · 이전 발언 · 놓친 점을 확인해요', on: { click: () => { send({ type: 'verify', message_id: m.id }); toast('미니미에게 2차 검증을 맡겼어요.'); } } }, icon('shield'), '2차 검증'),
+      h('button', { type: 'button', title: '내 미니미가 근거, 이전 발언, 놓친 점을 확인해요', on: { click: () => { send({ type: 'verify', message_id: m.id }); toast('미니미에게 2차 검증을 맡겼어요.'); } } }, icon('shield'), '2차 검증'),
       !meta.decision_id ? h('button', { type: 'button', title: '이 발언을 결정으로 기록해요', on: { click: () => send({ type: 'mark_decision', message_id: m.id }) } }, icon('flag'), '결정으로 기록') : null) : null;
     return h('div', { class: `row human ${mine ? 'mine' : 'other'} c${colorOf(m.user_id)} ${cont ? 'cont' : 'first'}` },
       avatar(S.byId[m.user_id] || { name: nameOf(m.user_id) }),
@@ -737,7 +736,7 @@
         cont ? null : whoLine(nameOf(m.user_id), [
           meta.refined ? chipTag('다듬음', '미니미가 다듬어 준 문장') : null,
           meta.decision_id ? chipTag('결정', '결정으로 기록된 발언') : null], m.ts),
-        h('div', { class: 'bubble', text: m.text, tabindex: acts ? '0' : null, title: acts ? '눌러서 2차 검증 · 결정으로 기록' : null,
+        h('div', { class: 'bubble', text: m.text, tabindex: acts ? '0' : null, title: acts ? '눌러서 2차 검증, 결정으로 기록' : null,
           on: acts ? { click: e => { const r = e.currentTarget.closest('.row'); const open = !r.classList.contains('acts-open');
             $$('.row.acts-open').forEach(x => x.classList.remove('acts-open')); r.classList.toggle('acts-open', open); } } : null })),
       acts);
@@ -752,7 +751,7 @@
   const miniAvatar = mem => { const a = avatar(mem, { mini: true }); a.title = `${mem.name} 미니미`; return a; };
   const aiTag = () => h('span', { class: 'ai-tag', title: '사람이 아니라 AI가 한 말이에요', text: 'AI' });
 
-  // 미니미 말풍선을 누르면 왜 말했는지(개입 판단 · 근거)를 서랍으로 연다
+  // 미니미 말풍선을 누르면 왜 말했는지(개입 판단, 근거)를 서랍으로 연다
   function whyBubble(bubble, meta) {
     bubble.setAttribute('role', 'button');
     bubble.tabIndex = 0;
@@ -777,8 +776,8 @@
     const label = abst ? (abst === 'commit' ? '약속 보류' : '확인 필요') : (meta.memo ? '전달 메모' : (ACT[meta.act] || ''));
     const rv = meta.review || {};
     const vf = meta.verify;
-    const vtxt = vf && (vf.passed || vf.dropped) ? `근거 검증(${VERIFIER_KO[vf.method] || vf.method}) ${vf.passed}문장 통과${vf.dropped ? ` · ${vf.dropped}문장 삭제` : ''}` : (meta.dropped ? `근거 없는 문장 ${meta.dropped}개 삭제` : '');
-    bubble.title = [`왜 이렇게 말했는지 보기 · ${engineLabel(meta.engine)}`, vtxt].filter(Boolean).join(' · ');
+    const vtxt = vf && (vf.passed || vf.dropped) ? `근거 검증(${VERIFIER_KO[vf.method] || vf.method}) ${vf.passed}문장 통과${vf.dropped ? `, ${vf.dropped}문장 삭제` : ''}` : (meta.dropped ? `근거 없는 문장 ${meta.dropped}개 삭제` : '');
+    bubble.title = [`왜 이렇게 말했는지 보기, ${engineLabel(meta.engine)}`, vtxt].filter(Boolean).join(', ');
     if (meta.memo) bubble.title = `${mem.name} 님이 회의 전에 남긴 메모를 미니미가 고치지 않고 그대로 전했어요`;
     const guard = (meta.sentences || []).some(x => x.guard === 'red_line');
     return h('div', { class: `row mini other c${mem.color || 0} ${cont ? 'cont' : 'first'}${!cont && chained(m, prev) ? ' chain' : ''}${abst ? ' abstain' : ''}${meta.memo ? ' memo' : ''}${rv.status === 'fix' ? ' fixed' : ''}` },
@@ -860,7 +859,7 @@
     const affected = d.affected || [];
     const canDecide = S.me && !S.observer && !responses[S.me]
       && ((affected.includes(S.me) && d.status === 'pending') || d.status === 'needs_check');
-    const why = [d.by_name ? `${d.by_name} 님 발언` : '', d.issue_title, d.status === 'pending' ? '불참자와 관련돼 보류됐어요' : ''].filter(Boolean).join(' · ');
+    const why = [d.by_name ? `${d.by_name} 님 발언` : '', d.issue_title, d.status === 'pending' ? '불참자와 관련돼 보류됐어요' : ''].filter(Boolean).join(', ');
     fill(el,
       h('div', { class: 'event-pill', title: why },
         icon('flag', 'xs'), h('b', { text: `결정 ${label}` }), h('span', { class: 't', text: d.text }),
@@ -925,7 +924,7 @@
       h('ul', { class: 'vlist' }, items),
       (v.claims || []).length ? h('details', { class: 'more' }, h('summary', { text: '자세히' }),
         h('div', { class: 'claims' }, (v.claims || []).map(claimRow)),
-        h('div', { class: 'hint', text: `고칠지는 사람이 정해요 · ${engineLabel(v.engine)}` })) : null);
+        h('div', { class: 'hint', text: `고칠지는 사람이 정해요, ${engineLabel(v.engine)}` })) : null);
     return h('div', { class: `row mini verify other c${req.color || 0} first${chained(m, prev) ? ' chain' : ''}` },
       miniAvatar(req),
       h('div', { class: 'col' }, miniHead(req, '2차 검증', m.ts), bubble));
@@ -991,10 +990,10 @@
         return h('div', { class: 'minutes-issue' },
           h('div', { class: 'h' }, h('span', { text: `${i + 1}. ${it.title}` }), tag(s[0], s[1])),
           (it.opinions || []).length ? h('ul', {}, it.opinions.map(o => h('li', { class: `op c${colorOf(o.uid)}` }, h('b', { text: o.who }), o.position ? ` (${o.position})` : '', ` ${o.text}`))) : null,
-          (it.conflicts || []).map(c => h('div', { class: 'conf', text: `충돌 · ${c}` })),
+          (it.conflicts || []).map(c => h('div', { class: 'conf', text: `충돌, ${c}` })),
           d ? h('div', { class: 'note-line' }, h('b', { text: '결정 ' }), d.text,
-            d.status === 'pending' && (d.affected_names || []).length ? ` · ${d.affected_names.join(', ')} 확인 전` : '',
-            (d.dissent_names || []).length ? ` · 다른 입장: ${d.dissent_names.join(', ')}` : '') : null);
+            d.status === 'pending' && (d.affected_names || []).length ? `, ${d.affected_names.join(', ')} 확인 전` : '',
+            (d.dissent_names || []).length ? `, 다른 입장: ${d.dissent_names.join(', ')}` : '') : null);
       }),
       (x.questions || []).length ? h('div', { class: 'points' }, x.questions.map(q => h('div', { class: 'point' }, h('span', { class: 'k', text: `${q.who} 확인` }), h('span', { text: q.text })))) : null,
       (x.next_steps || []).length ? h('div', { class: 'points' }, x.next_steps.map(s2 => h('div', { class: 'point' }, h('span', { class: 'k', text: '다음' }), h('span', { text: s2 })))) : null,
@@ -1018,7 +1017,7 @@
       const [uid, mini] = key.split('|');
       parts.push(mini === 'true' ? `${nameOf(uid)}의 미니미가 ${v.label || '생각 중'}` : `${nameOf(uid)} 님이 입력 중`);
     }
-    fill($('#typing'), parts.length ? [h('span', { class: 'dots' }, h('i'), h('i'), h('i')), parts.join(' · ')] : []);
+    fill($('#typing'), parts.length ? [h('span', { class: 'dots' }, h('i'), h('i'), h('i')), parts.join(', ')] : []);
   }
   setInterval(renderTyping, 1500);
 
@@ -1072,7 +1071,7 @@
     const ta = h('textarea', { rows: 2, value: d.text, id: 'refineText' });
     const done = () => { card.hidden = true; $('#input').value = ''; autosize(); setComposerMode('direct'); };
     fill(card,
-      h('div', { class: 'head' }, icon('wand'), '미니미가 다듬었어요 · 보내기 전에 확인해 주세요', h('span', { class: 'grow' }), h('span', { text: engineLabel(d.engine) })),
+      h('div', { class: 'head' }, icon('wand'), '미니미가 다듬었어요, 보내기 전에 확인해 주세요', h('span', { class: 'grow' }), h('span', { text: engineLabel(d.engine) })),
       ta,
       h('div', { class: 'hrow' },
         h('button', { class: 'btn primary sm', type: 'button', on: { click: () => { if (send({ type: 'message', text: ta.value.trim() || d.text, refined_from: d.original })) done(); } } }, '이대로 보내기'),
@@ -1136,12 +1135,12 @@
     const weak = vm === 'lexical' && !st.slow.startsWith('rule') && !st.force_rule;   // 모델이 쓰는데 검증은 핵심어뿐
     pill.className = `engine ${cls}${weak ? ' weak' : ''}`;
     pill.hidden = cls === 'rule' && !weak;                // 규칙 모드는 사용자가 알 필요가 없어 숨긴다
-    $('#engineText').textContent = weak ? `${text} · 근거 검증 약함` : text;
-    pill.title = `판단 ${engineLabel(st.fast)} · 작성 ${engineLabel(st.slow)} · 임베딩 ${st.embed} · 근거 검증 ${VERIFIER_KO[vm] || vm || '-'}`
+    $('#engineText').textContent = weak ? `${text}, 근거 검증 약함` : text;
+    pill.title = `판단 ${engineLabel(st.fast)}, 작성 ${engineLabel(st.slow)}, 임베딩 ${st.embed}, 근거 검증 ${VERIFIER_KO[vm] || vm || '-'}`
       + (weak ? '\nNLI 검증 모델이 없어 핵심어 검사로 대신하고 있어요. 시연 전에 requirements-ml.txt를 설치해 주세요.' : '');
   }
 
-  // ================================================================ 모달 · 시트
+  // ================================================================ 모달, 시트
   function openModal({ eyebrow = '', title = '', body, wide = false }) {
     $('#modalEyebrow').textContent = eyebrow;
     $('#modalTitle').textContent = title;
@@ -1187,7 +1186,7 @@
     const left = h('span', { class: 'left' });
     const paint = () => {
       const remain = d.until ? Math.max(0, Math.ceil(d.until - (Date.now() / 1000 + skew))) : 0;
-      left.textContent = d.status === 'paused' ? '멈춤' : (d.next_label && remain ? `다음: ${d.next_label} · ${remain}초` : '');
+      left.textContent = d.status === 'paused' ? '멈춤' : (d.next_label && remain ? `다음: ${d.next_label}, ${remain}초` : '');
     };
     const running = d.status === 'running' || d.status === 'paused';
     fill(bar,
@@ -1254,9 +1253,9 @@
       onCancel: () => loadAdmin(pw) });
     const rows = rooms.map(r => h('tr', {},
       h('td', {}, h('b', { text: r.room_id }), h('div', { class: 'muted sm', text: r.title || '' })),
-      h('td', {}, h('div', { text: `${r.members}명 · 접속 ${r.online}${r.observers ? ` · 관전 ${r.observers}` : ''}` }),
-        h('div', { class: 'muted sm', text: (r.names || []).join(' · ') + ((r.away || []).length ? ` (자리 비움: ${r.away.join(', ')})` : '') })),
-      h('td', {}, h('div', { text: MEETING_KO[r.status] || r.status }), h('div', { class: 'muted sm', text: `대화 ${r.messages} · 결정 ${r.decisions}` })),
+      h('td', {}, h('div', { text: `${r.members}명, 접속 ${r.online}${r.observers ? `, 관전 ${r.observers}` : ''}` }),
+        h('div', { class: 'muted sm', text: (r.names || []).join(', ') + ((r.away || []).length ? ` (자리 비움: ${r.away.join(', ')})` : '') })),
+      h('td', {}, h('div', { text: MEETING_KO[r.status] || r.status }), h('div', { class: 'muted sm', text: `대화 ${r.messages}, 결정 ${r.decisions}` })),
       h('td', { class: 'muted sm', text: ago(r.last_ts) }),
       h('td', { class: 'acts' }, act('들어가기', '', enter(r)), act('대화 초기화', 'ghost', reset(r)), act('삭제', 'danger', remove(r)))));
     const cur = !$('#lobby').hidden && !$('#lobbyRoom').hidden ? $('#lobbyRoom').dataset.room : '';
@@ -1335,7 +1334,7 @@
       type: 'button', class: done.includes(i) ? 'done' : '', 'aria-current': String(i === sel), title: `${i}. ${s.title}`, 'aria-label': `${i}. ${s.title}`,
       on: { click: () => { S.demoSel = i; renderDemo(); } },
     }))));
-    $('#demoMetric').textContent = `장면 ${sel} / ${scenes.length - 1} · ${sc.metric || ''}`;
+    $('#demoMetric').textContent = `장면 ${sel} / ${scenes.length - 1}, ${sc.metric || ''}`;
     $('#demoTitle').textContent = sc.title || '';
     $('#demoNarration').textContent = sc.narration || '';
     const st = $('#demoStatus');

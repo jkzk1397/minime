@@ -153,7 +153,7 @@ window.MMGuide = function (ctx) {
   }
 
   // ================================================================ 시작 안내 (13주차: 상황에 맞춰 달라지는 안내)
-  // 처음에 '참석해요 / 못 가요'를 고르면 그 상황에 필요한 안내 3장만 보여 준다. 카드마다 도움말(예시 · 판단 기준 · 다음 행동)을 펼쳐 볼 수 있다.
+  // 처음에 '참석해요 / 못 가요'를 고르면 그 상황에 필요한 안내 3장만 보여 준다. 카드마다 도움말(예시, 판단 기준, 다음 행동)을 펼쳐 볼 수 있다.
   // 문구는 생성형 AI 초안을 팀이 검토해 고쳤다 (docs/09-13주차-맞춤-안내.md).
   const MODES = {
     attend: {
@@ -459,7 +459,7 @@ window.MMGuide = function (ctx) {
           h('div', { class: 'consent-facts' },
             fact('clock', '보유 기간', n.keep || n.items[0].keep),
             fact('doc', '저장 위치', n.where),
-            fact('shield', '외부 전송', n.outside.join(' · ')),
+            fact('shield', '외부 전송', n.outside.join(', ')),
             fact('check', '내 권리', n.rights)),
           h('details', { class: 'consent-law' }, h('summary', { text: '법적 근거' }),
             h('ul', {}, n.law.map(t => h('li', { text: t }))),
